@@ -1,4 +1,4 @@
-import pathlib, sys
+import json, pathlib, sys
 from sin_comentarios import revisar
 try:
     from lupa.luajit21 import LuaRuntime
@@ -17,13 +17,21 @@ try:
         raise ValueError("comentarios en el código: " + ", ".join(sobran))
     lua.eval("loadstring")((app / "IA_ASA_Clase1.lua").read_text(encoding="utf-8")) or sys.exit("error de sintaxis en la app")
     f = lua.eval("loadstring")((raiz / "_tools/pruebas.lua").read_text(encoding="utf-8"))
+    fabrica = cargar(app / "datos/ritmos.lua")
+    ref = json.loads((raiz / "_shared/referencia.json").read_text(encoding="utf-8"))
+    actual = [[z.agarre, z.freno] for z in fabrica[ref["auto"]].values()]
+    if actual != ref["ritmo"]:
+        raise ValueError("el ritmo de fábrica cambió sin actualizar _shared/referencia.json")
     pilotos = cargar(app / "datos/pilotos.lua")
     simulador = lua.eval("loadstring")((raiz / "_tools/sim_tecnica.lua").read_text(encoding="utf-8"))
     tecnica = cargar(app / "nucleo/tecnica.lua")
     sim = simulador(tecnica, pilotos)
-    txt = "pass\n\n" + f(cargar(app / "nucleo/decision.lua"), cargar(app / "datos/curvas.lua"), pilotos, sim,
+    respeto, perfiles, curvas = (cargar(app / p) for p in ("nucleo/respeto.lua", "datos/perfiles.lua", "datos/curvas.lua"))
+    decision = cargar(app / "nucleo/decision.lua")
+    carrera = lua.eval("loadstring")((raiz / "_tools/sim_carrera.lua").read_text(encoding="utf-8"))(decision, curvas, pilotos, respeto, perfiles)
+    txt = "pass\n\n" + f(decision, curvas, pilotos, sim,
                        cargar(app / "nucleo/ritmo.lua"), cargar(app / "nucleo/telemetria.lua"), tecnica,
-                       cargar(app / "datos/ritmos.lua"))
+                       fabrica, respeto, perfiles, carrera)
 except Exception as e:
     txt = f"fail: {e}"
 salida.write_text(txt + "\n", encoding="utf-8")

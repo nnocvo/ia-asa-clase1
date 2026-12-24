@@ -2,6 +2,42 @@
 
 Cada versión lleva un resumen corto y la lista completa. Cómo se escribe: [04_release](stages/04_release/CONTEXT.md).
 
+## 0.5.0 - 2026-12-24
+
+### Resumen
+
+- La IA predice lo que hará cada rival: corre pegada y evita el golpe
+- Aprende dónde frena cada uno, y ya parte sabiendo que el jugador frena antes que ella
+- Si no cabe detrás, busca el costado para pasar
+- Mismas reglas para todos, sin distancia de regalo; los roces de costado se aceptan
+- Versión de prueba: falta confirmar en el juego que choca menos
+
+### Completo
+
+#### Nuevo
+- Predicción de 1,8 s: compara trazadas y niveles de gas o freno, y elige la que más avanza sin chocar
+- Perfiles de velocidad de fábrica para la IA y para un jugador, que se corrigen en cada vuelta
+- Freno de emergencia cuando el golpe por detrás es inminente
+- Registro de cada toque, separado en roce y golpe, y de los trompos que provoca
+- El informe muestra dónde frena el jugador en cada curva y cuánto varía
+- El análisis compara cada carrera con la mejor versión probada y avisa si algo empeoró
+
+#### Cambiado
+- En paralelo mantiene su carril en vez de moverse a una posición fija
+- El espacio se mide en metros reales, no en proporción al ancho de la pista
+- Ya no ataca en C6: no hay lugar
+- Tras un golpe, el auto que venía atrás va 20 s con más cuidado; tras un roce, no
+- Las curvas con tráfico no cuentan para aprender el ritmo
+
+#### Corregido
+- La IA esperaba que el jugador frenara donde frena ella, unos 20 m más tarde en C3, C4 y C6
+- Podía cerrarse sobre un auto que iba al lado
+
+#### Problemas conocidos
+- El ritmo con pista libre no cambió: la mejor IA sigue 1,16 s detrás del jugador, sobre todo a la salida de C6 y C8
+- El freno de emergencia usa una función experimental de CSP
+- Pie izquierdo, ensayos, trail braking y contravolante son experimentales y vienen apagados
+
 ## 0.4.0 - 2026-12-24
 
 ### Resumen

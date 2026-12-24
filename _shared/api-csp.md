@@ -8,8 +8,10 @@
 | Agarre que la IA cree tener | `physics.setAITyresHint(auto, x)`; se asume que más alto pasa más rápido | responde en el juego: en C7 el agarre subió 11 % y la velocidad mínima 8 % |
 | Nivel de la IA | `physics.setAILevel(auto, 0..1)` | usada por otros mods |
 | Gas máximo | `physics.setAIThrottleLimit(auto, 0..1)` | usada por otros mods |
-| Volante, freno y gas directos | `ac.overrideCarControls(auto).steer / .brake / .gas` | EXPERIMENTAL: confirmar que obedece en autos de la IA, el rango y que suelta el control al dejar de escribir |
+| Volante, freno y gas directos | `ac.overrideCarControls(auto).steer / .brake / .gas` | EXPERIMENTAL: lo usa el freno de emergencia; confirmar que obedece en autos de la IA, el rango y que suelta el control al dejar de escribir |
 | Permiso | `physics.allowed()` | requiere el parche de `surfaces.ini` |
+| Ancho a cada lado de la línea | `ac.getTrackAISplineSides(pos)`, x izquierda, y derecha, en metros | usada por otros mods |
+| Toques | `car.collisionDepth` sobre 0,005 y `car.collidedWith` (0 es la pista, si no es el auto + 1) | usada por otros mods; confirmar en 0.2.11 |
 | Lateral del auto | `ac.worldCoordinateToTrack(pos).x` | usada por otros mods |
 
 Permiso de pista (lo pone el instalador en el archivo del usuario): `WAV_PITCH=extended-0` en `[SURFACE_0]` y `ALLOW_APPS=1` en `[_SCRIPTING_PHYSICS]`.

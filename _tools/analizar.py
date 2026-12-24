@@ -1,4 +1,4 @@
-import collections, pathlib, re, statistics, sys
+import collections, json, pathlib, re, statistics, sys
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
 sal = raiz / "stages/03_prueba-en-juego/output"
@@ -19,6 +19,34 @@ ias = [t for a, t in mejor.items() if t and nombre[a] != "jugador"]
 jug = [t for a, t in mejor.items() if t and nombre[a] == "jugador"]
 if ias and jug:
     o += ["", f"**Diferencia mejor IA contra jugador: {min(ias) - min(jug):+.2f} s por vuelta.**"]
+
+ref = json.loads((raiz / "_shared/referencia.json").read_text(encoding="utf-8"))
+ritmo_ia = [t for a, v in vueltas.items() if nombre[a] != "jugador" for n, t in v if n >= 8]
+toques = re.findall(r"toque atras=(\d+) adelante=(\d+) jugador=(si|no) curva=(C\d) pos=([\d.]+) d=([\d.]+) lat=(\S+) v=(\d+)/(\d+) estado=(\S+)/(\S+)(?: tipo=(\S+))?", txt)
+jugadores = {str(a) for a in vueltas if nombre[a] == "jugador"}
+largo = max(len(v) for v in vueltas.values())
+filas = []
+if ias:
+    filas.append(("Mejor vuelta de la IA", min(ias), ref["mejor_ia"], ref["tolerancia"]))
+if ritmo_ia:
+    filas.append(("Ritmo típico de la IA, desde la vuelta 8", statistics.median(ritmo_ia), ref["mediana_ia"], ref["tolerancia"]))
+filas.append(("IA que terminan", sum(len(v) >= largo - 1 for a, v in vueltas.items() if nombre[a] != "jugador"), ref["terminan"], None))
+o += ["", f"## Semáforo contra la v{ref['version']}", "", "| Medida | Ahora | Referencia | Estado |", "|---|---|---|---|"]
+for n, v, b, tol in filas:
+    peor = v - b if tol else b - v
+    o.append(f"| {n} | {v:.2f} | {b:.2f} | {'EMPEORÓ' if peor > (tol or 0) else 'mejoró' if peor < -(tol or 0) else 'se mantiene'} |" if tol else f"| {n} | {v} | {b} | {'EMPEORÓ' if peor > 0 else 'mejoró' if peor < 0 else 'se mantiene'} |")
+if "respeto=" in txt:
+    roces = [t for t in toques if t[11] == "roce"]
+    golpes = [t for t in toques if t[11] != "roce"]
+    fuertes = [t for t in golpes if t[2] == "si" and t[1] in jugadores and int(t[7]) - int(t[8]) > 5]
+    trompos = re.findall(r"trompo auto=(\d+) con=(\d+) curva=(C\d)", txt)
+    o += ["", f"## Toques: {len(golpes)} golpes ({sum(t[2] == 'si' for t in golpes)} con el jugador) y {len(roces)} roces de costado", "",
+          f"- Golpes fuertes por detrás al jugador: **{len(fuertes)}** (meta: 0)",
+          "- Trompos tras un toque: " + (", ".join(f"auto {a} con el {b} en {c}" for a, b, c in trompos) or "ninguno"), ""]
+    if toques:
+        o += ["| Atrás | Adelante | Curva | Velocidades | Diferencia | Estados | Jugador | Tipo |", "|---|---|---|---|---|---|---|---|"]
+        for t in sorted(toques, key=lambda t: t[2] == "no")[:40]:
+            o.append(f"| {t[0]} | {t[1]} | {t[3]} {t[4]} | {t[7]} / {t[8]} | {int(t[7]) - int(t[8]):+d} km/h | {t[9]} / {t[10]} | {t[2]} | {t[11] or '-'} |")
 
 tramos = collections.defaultdict(list)
 for a, q, resto in re.findall(r"tramos auto=(\d+) quien=(\S+) n=\d+ (C1=.*)", txt):
@@ -56,9 +84,9 @@ if trazas:
     o += ["", "## Velocidad en la recta principal (km/h, gas %)", "", "| Posición | " + " | ".join(sorted(trazas, reverse=True)) + " |", "|---|" + "---|" * len(trazas)]
     for i in list(range(365, 401, 5)) + list(range(1, 41, 5)):
         o.append(f"| {(i - 1) / 400:.3f} | " + " | ".join(f"{d[i][2]:.0f} ({d[i][3]:.0f})" if i in d else "-" for q, (tt, d) in sorted(trazas.items(), reverse=True)) + " |")
-for t, pat in (("Conducta (% del tiempo en cada estado | resultado de cada curva)", r"conducta auto=.*"), ("Ritmo aprendido", r"ritmo modelo=.*"), ("Autos detenidos", r"detenido auto=.*"), ("Avisos", r"(?:Campo no disponible|physics\.\w+ falló|No se pu\S+|Técnica avanzada apagada).*")):
+for t, pat in (("Conducta (% del tiempo en cada estado | resultado de cada curva)", r"conducta auto=.*"), ("Ritmo aprendido", r"ritmo modelo=.*"), ("Dónde frena el jugador: metros antes del vértice / cuánto varía", r"frenada auto=.*"), ("Autos detenidos", r"detenido auto=.*"), ("Avisos", r"(?:Campo no disponible|physics\.\w+ falló|No se pu\S+|Técnica avanzada apagada).*")):
     l = re.findall(pat, txt)
     if l:
-        o += ["", f"## {t}", ""] + [f"- {x.strip()}" for x in (l[-3:] if t == "Ritmo aprendido" else l[-14:])]
+        o += ["", f"## {t}", ""] + [f"- {x.strip()}" for x in (l[-1:] if t.startswith("Dónde frena") else l[-3:] if t == "Ritmo aprendido" else l[-14:])]
 (sal / "analisis.md").write_text("\n".join(o) + "\n", encoding="utf-8")
 print("\n".join(o))

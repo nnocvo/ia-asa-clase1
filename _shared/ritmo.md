@@ -2,14 +2,24 @@
 
 ## Metas, en orden
 
-| Paso | Se logra cuando | v0.1.0 | v0.2.0 | v0.3.0 |
-|---|---|---|---|---|
-| 1. Terminar | todos completan 10 vueltas sin quedar detenidos | no | **sí, los 7** | no: 3 abandonos en C6 |
-| 2. Alcanzar | mejor IA a menos de 2 s del jugador, mismo auto | +6,92 s | +3,58 s | +3,27 s |
-| 3. Pelear | mejor IA a menos de 0,5 s y todos dentro de 2 s | - | entre ellos: 1,58 s | - |
-| 4. Referencia | cerca del tiempo real de [autos.md](autos.md) | - | mejor IA a 4,4 s | mejor IA a 3,5 s |
+| Paso | Se logra cuando | v0.1.0 | v0.2.0 | v0.3.0 | v0.4.0 |
+|---|---|---|---|---|---|
+| 1. Terminar | todos completan 10 vueltas sin quedar detenidos | no | **sí, los 7** | no: 3 abandonos en C6 | casi: 1 abandono en C8 |
+| 2. Alcanzar | mejor IA a menos de 2 s del jugador, mismo auto | +6,92 s | +3,58 s | +3,27 s | **sí, +1,16 s** |
+| 3. Pelear | mejor IA a menos de 0,5 s y todos dentro de 2 s | - | entre ellos: 1,58 s | - | entre ellos: 0,67 s |
+| 4. Superar | la mejor IA iguala o baja el tiempo del jugador, sin ayudas | - | - | - | falta 1,16 s |
+| 5. Referencia | cerca del tiempo real de [autos.md](autos.md) | - | mejor IA a 4,4 s | mejor IA a 3,5 s | mejor IA a 2,4 s |
 
-No se pasa al paso siguiente sin cumplir el anterior.
+No se pasa al paso siguiente sin cumplir el anterior. Límite físico del auto en el juego: 54,9 s, ver [vuelta óptima](../stages/01_datos/output/vuelta-optima.md).
+
+## Ninguna versión puede empeorar
+
+`_shared/referencia.json` guarda el resultado de la mejor versión probada. `_tools/analizar.py` compara cada informe y marca `EMPEORÓ` si la IA pierde más de 0,30 s o terminan menos autos.
+
+- Si empeora, se vuelve a la versión anterior o se corrige antes de sumar algo nuevo.
+- Si mejora y el dueño aprueba, se actualiza la referencia.
+- El ritmo de fábrica está bloqueado: las pruebas fallan si cambia sin actualizar la referencia.
+- Un cambio importante por versión, para saber qué causó cada resultado.
 
 ## Ritmo de fábrica
 
