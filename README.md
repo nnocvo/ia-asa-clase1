@@ -22,14 +22,22 @@ IA competitiva para Assetto Corsa en el Autódromo San Antonio (`asa26`), pensad
 
 ## Instalación
 
-1. Descarga y descomprime `IA_ASA_Clase1_instalador.zip` desde **Releases**.
-2. Cierra Assetto Corsa y haz doble clic en **`INSTALAR.bat`**. Busca el juego en tus discos, respalda los dos archivos de la pista que reemplaza y copia el mod.
+1. Descarga el zip `IA_ASA_Clase1_v…` desde [Releases](https://github.com/nnocvo/ia-asa-clase1/releases) y descomprímelo.
+2. Cierra Assetto Corsa y haz doble clic en **`INSTALAR.bat`**. Busca el juego en tus discos, respalda los dos archivos de la pista que modifica y copia el mod.
 3. En Content Manager, activa **Use Extended Physics** en la pestaña Drive.
 4. Desactiva otras apps que controlen la IA, como Full Send AI o AI Whisperer, y la opción **New AI behavior** de CSP.
 
 Para actualizar, ejecuta `INSTALAR.bat` de la versión nueva. Si Windows avisa que el archivo viene de internet, puedes abrir los `.bat` y `_tools/instalador.ps1` con el Bloc de notas y revisar qué hacen.
 
-**Alternativa manual:** respalda `ai/fast_lane.ai` y `data/surfaces.ini` de `assettocorsa/content/tracks/asa26/` y arrastra `IA_ASA_Clase1.zip` a Content Manager.
+**Alternativa manual:**
+1. Respalda `ai/fast_lane.ai` y `data/surfaces.ini` de `assettocorsa/content/tracks/asa26/`.
+2. Copia `src/app/IA_ASA_Clase1` a `assettocorsa/apps/lua/` y `src/pista/ai/fast_lane.ai` a la carpeta `ai` de la pista.
+3. En `surfaces.ini`, dentro de `[SURFACE_0]`, cambia `WAV_PITCH` a `extended-0`. Al final agrega:
+
+```ini
+[_SCRIPTING_PHYSICS]
+ALLOW_APPS=1
+```
 
 ## Uso
 
@@ -53,10 +61,15 @@ Haz doble clic en `DESINSTALAR.bat`: restaura la pista y borra la app. Si instal
 
 ## Para desarrollar
 
-Empieza por [AGENTS.md](AGENTS.md). Pruebas sin abrir el juego: `pip install lupa` y `python _tools/probar.py`. Crear el zip: `python _tools/empaquetar.py`.
+Empieza por [AGENTS.md](AGENTS.md). Pruebas sin abrir el juego: `pip install lupa` y `python _tools/probar.py`. Prueba del instalador: `_tools/probar_instalador.ps1`.
+
+Para publicar una versión: actualiza `manifest.ini` y [CHANGELOG.md](CHANGELOG.md), y sube una etiqueta como `v0.1.0`. GitHub corre las pruebas y crea el release.
 
 ## Créditos
 
 - Pista `asa26`: MrO Tracks (conversión de rFactor)
 - Estructura del proyecto: [icm-architect](https://github.com/RinDig/icm-architect), licencia MIT
-- Proyecto gratuito y sin monetización. Licencia: por definir antes del primer release
+
+## Licencia
+
+[GPL-3.0](LICENSE). Puedes usarlo, modificarlo y compartirlo; si distribuyes una versión modificada, debes hacerlo con la misma licencia y con su código. `_tools/links.py` viene de icm-architect y conserva su [licencia MIT](_tools/LICENSE-icm-architect.txt). La pista no forma parte de este proyecto.

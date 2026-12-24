@@ -10,7 +10,7 @@
 | Permiso | `physics.allowed()` | requiere el parche de `surfaces.ini` |
 | Lateral del auto | `ac.worldCoordinateToTrack(pos).x` | usada por otros mods |
 
-Permiso de pista: `WAV_PITCH=extended-0` en `[SURFACE_0]` y `ALLOW_APPS=1` en `[_SCRIPTING_PHYSICS]`.
+Permiso de pista (lo pone el instalador en el archivo del usuario): `WAV_PITCH=extended-0` en `[SURFACE_0]` y `ALLOW_APPS=1` en `[_SCRIPTING_PHYSICS]`.
 
 Los campos que no existan en la versión instalada aparecen en la ventana con `!`. La documentación local de CSP está en `extension/internal/lua-sdk` del juego: es la fuente que manda.
 

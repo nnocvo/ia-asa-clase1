@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Núcleo de decisiones. Lua puro: no toca el juego, por eso se prueba sin abrirlo.
 -- Lateral: -1 = borde izquierdo, 0 = línea de carrera, +1 = borde derecho.
 local M = {}

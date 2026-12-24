@@ -1,4 +1,5 @@
-﻿# Instala, desinstala o trae el informe del mod. Lo llaman los .bat de la raíz.
+﻿# SPDX-License-Identifier: GPL-3.0-only
+# Instala, desinstala o trae el informe del mod. Lo llaman los .bat de la raíz.
 param([ValidateSet('instalar','desinstalar','informe')][string]$Accion = 'instalar', [string]$Ruta = '', [string]$Logs = '')
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
@@ -46,25 +47,60 @@ function VersionCSP($ac) {
   if ($l) { return ($l -join ' ').Trim() } else { return 'desconocida' }
 }
 
+# Bytes del surfaces.ini del usuario con el permiso para que la app controle la IA.
+# Se edita su propio archivo: el mod no distribuye el de la pista.
+function SurfacesConPermiso($f) {
+  $lat = [Text.Encoding]::GetEncoding(28591)              # conserva cada byte tal como está
+  $t = $lat.GetString([IO.File]::ReadAllBytes($f))
+  $nl = "`n"; if ($t.Contains("`r`n")) { $nl = "`r`n" }
+  $lineas = New-Object System.Collections.Generic.List[string]
+  foreach ($l in ($t -split "`r?`n")) { $lineas.Add($l) }
+  foreach ($c in @(@('SURFACE_0', 'WAV_PITCH', 'extended-0'), @('_SCRIPTING_PHYSICS', 'ALLOW_APPS', '1'))) {
+    $ini = -1
+    for ($i = 0; $i -lt $lineas.Count; $i++) { if ($lineas[$i] -match ('^\s*\[' + $c[0] + '\]')) { $ini = $i; break } }
+    if ($ini -lt 0) {
+      if ($c[0] -eq 'SURFACE_0') { throw 'El surfaces.ini de la pista no tiene la sección SURFACE_0.' }
+      while ($lineas.Count -and -not $lineas[$lineas.Count - 1].Trim()) { $lineas.RemoveAt($lineas.Count - 1) }
+      $lineas.Add(''); $lineas.Add("[$($c[0])]"); $lineas.Add("$($c[1])=$($c[2])"); $lineas.Add('')
+      continue
+    }
+    $hecho = $false
+    for ($i = $ini + 1; $i -lt $lineas.Count -and $lineas[$i] -notmatch '^\s*\['; $i++) {
+      if ($lineas[$i] -match ('^\s*' + $c[1] + '\s*=')) { $lineas[$i] = "$($c[1])=$($c[2])"; $hecho = $true; break }
+    }
+    if (-not $hecho) { $lineas.Insert($ini + 1, "$($c[1])=$($c[2])") }
+  }
+  return ,$lat.GetBytes($lineas -join $nl)
+}
+
 function Instalar($ac, $pista) {
-  if (-not (Test-Path -LiteralPath $pista)) { throw 'No está la pista asa26 en el juego. Instálala primero.' }
+  foreach ($a in $archivos) {
+    if (-not (Test-Path -LiteralPath (Join-Path $pista $a))) { throw "Falta $a de la pista asa26 en el juego. Instala la pista primero." }
+  }
   $previo = @{}
   $estado = Join-Path $pista 'ia-asa-estado.txt'
   if (Test-Path -LiteralPath $estado) { foreach ($l in Get-Content -LiteralPath $estado) { $a, $h = $l -split '\|'; $previo[$a] = $h } }
+  # Primero se calcula todo: si algo falla, no queda nada a medias
+  $contenido = @{
+    'ai/fast_lane.ai'   = [IO.File]::ReadAllBytes((Join-Path $raiz 'src/pista/ai/fast_lane.ai'))
+    'data/surfaces.ini' = SurfacesConPermiso (Join-Path $pista 'data/surfaces.ini')
+  }
+  $sha = [Security.Cryptography.SHA256]::Create()
   $nuevo = @()
   foreach ($a in $archivos) {
-    $src = Join-Path $raiz "src/pista/$a"; $dst = Join-Path $pista $a; $bak = "$dst.original"
-    if (Test-Path -LiteralPath $dst) {
-      $h = Huella $dst
-      # Solo se respalda un archivo que no sea nuestro
-      if ($h -ne (Huella $src) -and $h -ne $previo[$a]) {
+    $dst = Join-Path $pista $a; $bak = "$dst.original"
+    $h = Huella $dst
+    $hn = [BitConverter]::ToString($sha.ComputeHash([byte[]]$contenido[$a])).Replace('-', '')
+    if ($h -ne $hn) {
+      # Solo se respalda un archivo que no haya puesto este instalador
+      if ($h -ne $previo[$a]) {
         if ((Test-Path -LiteralPath $bak) -and (Huella $bak) -ne $h) { Move-Item -LiteralPath $bak "$bak.$(Get-Date -Format yyyyMMdd-HHmmss)" }
         Copy-Item -LiteralPath $dst $bak -Force
         Write-Host "  Respaldado: $a"
       }
+      [IO.File]::WriteAllBytes($dst, [byte[]]$contenido[$a])
     }
-    Copy-Item -LiteralPath $src $dst -Force
-    $nuevo += "$a|$(Huella $src)"
+    $nuevo += "$a|$hn"
   }
   Set-Content -LiteralPath $estado $nuevo -Encoding ASCII
   $lua = Join-Path $ac 'apps/lua'

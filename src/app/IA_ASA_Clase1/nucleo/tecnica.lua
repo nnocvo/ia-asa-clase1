@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Técnica de pilotaje: trail braking y contravolante. Lua puro, se prueba sin el juego.
 -- Convención interna: izquierda positiva. Ángulos en radianes, aceleración en g.
 local M = {}

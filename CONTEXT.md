@@ -18,4 +18,4 @@ Estable: `_shared/`. Nuevo en cada vuelta del ciclo: `output/` de cada etapa.
 4. Duelo de 2 autos.
 5. Parrilla completa y largada.
 6. Ajustar personalidades con carreras solo de IA.
-7. Release inicial: licencia, créditos y permisos de la pista.
+7. Release estable. La v0.1.0 es una versión de prueba.

@@ -5,7 +5,7 @@ Medido desde los archivos de la pista el 24-12-2026. Mapa: [mapa.png](mapa.png)
 - Largo: 1.598 m por el centro, 1575 m por la línea candidata. Gira en sentido antihorario. Parrilla de 32.
 - Calzada real: unos 8 m (mediana 7,75 m, malla física). El `fast_lane.ai` original declaraba hasta 8 m **por lado**, o sea pasto como pista.
 - El `fast_lane.ai` original es el centro de la calzada, no una línea de carrera; su propio informe lo declara experimental.
-- `surfaces.ini` original no autoriza física por scripts. El parche está en `src/pista/data/surfaces.ini`.
+- `surfaces.ini` original no autoriza física por scripts. Lo agrega el instalador.
 
 | Curva | Lado | Frena (m) | Vértice (m) | Entrada → vértice (km/h) | Ancho mín. (m) | Adelantar | Nota |
 |---|---|---|---|---|---|---|---|

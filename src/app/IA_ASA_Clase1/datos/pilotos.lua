@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Personalidades (0 a 1). Se asignan por orden de auto; no son personas reales.
 -- agresividad: acepta riesgo | paciencia: espera la zona buena | defensa: cierra la puerta
 -- consistencia: comete menos errores | ritmo: velocidad pura

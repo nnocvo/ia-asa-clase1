@@ -1,7 +1,11 @@
 """Prueba el núcleo de decisiones sin abrir el juego. Requiere: pip install lupa"""
 import pathlib, sys
-from lupa.luajit21 import LuaRuntime
+try:
+    from lupa.luajit21 import LuaRuntime
+except ImportError:
+    from lupa.lua51 import LuaRuntime
 
+sys.stdout.reconfigure(encoding="utf-8")
 raiz = pathlib.Path(__file__).resolve().parent.parent
 app = raiz / "src/app/IA_ASA_Clase1"
 lua = LuaRuntime()

@@ -2,3 +2,4 @@ dist/
 __pycache__/
 ruta-ac.txt
 stages/03_prueba-en-juego/output/ultimo-informe.txt
+Claude outputs/

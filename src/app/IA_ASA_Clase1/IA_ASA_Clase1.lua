@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: GPL-3.0-only
 -- Puente entre Assetto Corsa (CSP) y el núcleo de decisiones.
 -- SIN PROBAR EN EL JUEGO: los nombres de campos se confirman en la etapa 03.
 local cerebro = require('nucleo/decision')
