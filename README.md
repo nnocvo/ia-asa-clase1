@@ -2,7 +2,7 @@
 
 IA competitiva para Assetto Corsa en el Autódromo San Antonio (`asa26`), pensada para la Clase 1 chilena: 1.6 de 8 válvulas con computadora original. Cada piloto decide cuándo atacar, defender, buscar rebufo o esperar, y corre para ganar.
 
-> **Versión 0.1, en desarrollo.** Todavía no está validada dentro del juego.
+> **En desarrollo.** La app ya funciona en el juego, pero la IA todavía es más lenta que un buen piloto. Última prueba: CSP 0.2.11.
 
 ![Mapa de curvas](stages/01_datos/output/mapa.png)
 
@@ -11,13 +11,14 @@ IA competitiva para Assetto Corsa en el Autódromo San Antonio (`asa26`), pensad
 - Adelanta donde conviene: evalúa la zona, la velocidad y el riesgo antes de lanzarse.
 - Defiende con un solo movimiento y deja espacio cuando van en paralelo.
 - Usa rebufo, frenada tardía, paso por fuera y cruce a la salida.
+- Aprende el ritmo de cada curva sin recibir agarre ni potencia extra.
 - Seis personalidades, con errores bajo presión.
 - Experimental: trail braking y contravolante.
 
 ## Requisitos
 
 - Assetto Corsa para PC y [Content Manager](https://assettocorsa.club/content-manager.html)
-- Custom Shaders Patch (CSP) con apps Lua. Versión probada: pendiente
+- Custom Shaders Patch (CSP) con apps Lua. Versión probada: 0.2.11
 - La pista `asa26` ya instalada; este mod no la incluye
 
 ## Instalación
@@ -44,7 +45,8 @@ ALLOW_APPS=1
 1. Crea una carrera sin conexión en `asa26` con rivales de IA.
 2. En la pista, abre la app **IA ASA Clase 1** desde la barra lateral.
 3. Marca **IA activa**. La ventana muestra qué está haciendo cada piloto.
-4. Opcional: marca **Trail braking y contravolante (experimental)**.
+4. Corre al menos 10 vueltas la primera vez: la IA aprende el ritmo de cada curva y lo recuerda para la próxima carrera.
+5. Opcional: marca **Trail braking y contravolante (experimental)**.
 
 ## Problemas frecuentes
 

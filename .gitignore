@@ -3,3 +3,4 @@ __pycache__/
 ruta-ac.txt
 stages/03_prueba-en-juego/output/ultimo-informe.txt
 Claude outputs/
+stages/03_prueba-en-juego/output/analisis.md

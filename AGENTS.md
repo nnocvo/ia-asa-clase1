@@ -10,7 +10,7 @@ Prioridad del dueño: competitivo primero, realista después. Todo libre, sin mo
 | `stages/` | el ciclo de trabajo, en orden |
 | `src/app/` | la app Lua: `nucleo/` decide, `datos/` configura |
 | `src/pista/` | línea de IA de la pista |
-| `_shared/` | referencia estable: técnicas, API, autos, acuerdos |
+| `_shared/` | referencia estable: técnicas, ritmo, API, autos, código, acuerdos |
 | `README.md` | portada de GitHub e instalación, para quien usa el mod |
 | `INSTALAR.bat`, `TRAER-INFORME.bat`, `DESINSTALAR.bat` | instalar en el juego, recoger resultados, deshacer |
 | `CHANGELOG.md`, `.github/` | notas de versión y publicación automática |
@@ -30,3 +30,4 @@ Prioridad del dueño: competitivo primero, realista después. Todo libre, sin mo
 ## La regla
 
 Nada pasa a la etapa siguiente sin aprobar la revisión de la anterior. Carga solo lo que pide el contrato de la etapa.
+El código va sin comentarios: ver [codigo](_shared/codigo.md).

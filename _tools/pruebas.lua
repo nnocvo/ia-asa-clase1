@@ -1,5 +1,4 @@
--- Pruebas del núcleo. Se ejecutan con: python _tools/probar.py
-local M, curvas, pilotos, sim = ...
+local M, curvas, pilotos, sim, ritmo, tel, tecnica = ...
 local n = 0
 local function base(x)
   local s = { gapDel = 99, gapTras = 99, cierreDel = 0, cierreTras = 0, latDel = 0, latTras = 0, lat = 0, distDel = 999, idDel = -1,
@@ -29,7 +28,6 @@ assert(o.lat > 0, 'debe dejar espacio a la izquierda'); n = n + 1
 m.t = 1; o = M.decidir(base{ idDel = 9 }, caz, m, curvas[3], 3, .1)
 assert(o.estado == 'RITMO', 'tras pasar vuelve al ritmo'); n = n + 1
 
--- Azar masivo: nunca sale de pista ni ataca/defiende hacia un lado ocupado; no hay zigzag
 math.randomseed(7)
 local cambios, pasos, visto = 0, 0, {}
 for piloto = 1, #pilotos do
@@ -55,12 +53,11 @@ for piloto = 1, #pilotos do
 end
 local porSeg = cambios / (pasos * .1)
 assert(porSeg < 1, 'demasiados cambios de estado: ' .. porSeg)
--- Técnica: comparada en el modelo de auto, con el mismo criterio para ambos casos
 local function mejor(trail)
   local t0, s1 = 99, 0
   for s0 = 60, 100, 2 do
     local t, err, vmin = sim.entrada(trail, s0)
-    if err < 1 and vmin > 45 and t < t0 then t0, s1 = t, s0 end      -- sin salirse ni trompearse
+    if err < 1 and vmin > 45 and t < t0 then t0, s1 = t, s0 end
   end
   return t0, s1
 end
@@ -76,5 +73,45 @@ end
 assert(salvados >= 0.8 * #pilotos * 5, 'contravolante: solo salva ' .. salvados)
 local tec = string.format('Trail braking: %.2f s contra %.2f s, frena %d m más tarde. Contravolante: salva %d de %d derrapes; sin él se pierden %d',
   tCon, tSin, sCon - sSin, salvados, #pilotos * 5, perdidos)
+local mt, tt = tecnica.nuevaMemoria(), 0
+for i = 1, 600 do
+  local x = tecnica.calcular({ v = 30, vVertice = 20, distVertice = 40, ay = .6, deslizTras = 0, guinada = .3, guinadaEsperada = .3,
+    direccion = 0, curva = 3, freno = i < 60 and .6 or 0 }, est, mt, 1 / 60)
+  if i < 60 then assert(x.modo == 'BASE', 'no debe tocar el freno mientras la IA frena') end
+  if x.modo == 'TRAIL' then tt = tt + 1 / 60 end
+end
+assert(tt > .5 and tt < 1, 'trail pegado: ' .. tt); n = n + 1
+
+local real, esc = { 1.22, 1.35, 1.28, 1.15, 1.30, 1.05, 1.25, 1.18 }, ritmo.nuevaEscuela(8)
+local salidas, tarde, vueltasNec = 0, 0, nil
+for vuelta = 1, 40 do
+  local suma = 0
+  for i = 1, 8 do
+    for auto = 1, 3 do
+      local p = ritmo.nuevaPasada(esc[i])
+      local uso = p.agarre / real[i] * (1 + (math.random() - .5) * .03)
+      for _ = 1, 15 do ritmo.muestra(p, { desliz = 8 * uso ^ 4, freno = 0, fuera = uso > 1.07, libre = true }) end
+      if uso > 1.07 then salidas = salidas + 1; if vuelta > 15 then tarde = tarde + 1 end end
+      ritmo.cerrar(esc[i], p)
+    end
+    suma = suma + esc[i].agarre / real[i]
+  end
+  if not vueltasNec and suma / 8 > .94 then vueltasNec = vuelta end
+end
+for i = 1, 8 do assert(esc[i].agarre / real[i] > .9 and esc[i].agarre / real[i] < 1.07, 'ritmo mal en C' .. i) end
+assert(vueltasNec and vueltasNec <= 8 and tarde == 0, 'ritmo no converge: ' .. tostring(vueltasNec) .. ' tarde ' .. tarde); n = n + 1
+assert(ritmo.guardar(ritmo.cargar(ritmo.guardar(esc), 8)) == ritmo.guardar(esc) and ritmo.cargar('x', 8)[1].agarre == 1); n = n + 1
+tec = tec .. string.format('\nRitmo: llega al 94 %% del agarre real en %d vueltas, con %d salidas de pista mientras aprende y ninguna después de la vuelta 15', vueltasNec, salidas)
+local antes = esc[1].agarre
+local pt = ritmo.nuevaPasada(esc[1]); for _ = 1, 9 do ritmo.muestra(pt, { desliz = 1, freno = 0, fuera = false, libre = false }) end
+ritmo.cerrar(esc[1], pt); assert(esc[1].agarre == antes, 'no debe aprender con tráfico'); n = n + 1
+
+local tm, pos, tot, listas = tel.nueva(), .97, 0, 0
+for i = 1, 60 * 200 do
+  pos = (pos + 1 / 60 / 65) % 1
+  local x = tel.paso(tm, curvas, pos, 90, 1 / 60)
+  if x then listas = listas + 1; tot = 0; for _, d in ipairs(x) do tot = tot + d.t end; assert(#x == 8 and math.abs(tot - 65) < .1, 'tramos suman ' .. tot) end
+end
+assert(listas >= 2, 'telemetría sin vueltas'); n = n + 1
 local l = {}; for e, c in pairs(visto) do l[#l + 1] = string.format('%s %.1f%%', e, 100 * c / pasos) end; table.sort(l)
 return string.format('%d casos y %d situaciones al azar; %.2f cambios de estado por segundo\n%s\n%s', n, pasos, porSeg, table.concat(l, ' | '), tec)

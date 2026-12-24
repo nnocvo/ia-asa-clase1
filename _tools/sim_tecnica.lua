@@ -1,5 +1,3 @@
--- Modelo de bicicleta con tracción delantera, transferencia de carga y neumático que satura.
--- Valores aproximados de un turismo 1.6: sirven para comparar técnicas, no para predecir tiempos.
 local T, pilotos = ...
 local m, Iz, a, b, h, g, mu = 950, 1250, 0.95, 1.50, 0.50, 9.81, 1.10
 local L = a + b
@@ -28,7 +26,6 @@ local function paso(c, delta, freno, gas, dt)
 end
 local R = {}
 
--- 1) Trompo: el auto recibe un golpe de guiñada a 90 km/h en curva
 function R.derrape(piloto, golpe, conTecnica)
   local c = { vx = 25, vy = 0, r = 0, psi = 0, x = 0, y = 0 }
   local mem, dt, maxB = T.nuevaMemoria(), .002, 0
@@ -38,9 +35,9 @@ function R.derrape(piloto, golpe, conTecnica)
     local base = t < 2.0 and math.min(t / .5, 1) * 0.045 or math.max(0.045 - (t - 2) * .06, 0)
     if t >= 1.5 and t < 1.7 then c.r = c.r + golpe * dt / .2 end
     local o = conTecnica and T.calcular({ v = c.vx, vVertice = 0, distVertice = -1, ay = (c.ay or 0) / g, deslizTras = c.atras or 0,
-      guinada = c.r, guinadaEsperada = c.vx * base / (L + .0025 * c.vx ^ 2), direccion = base, frenando = false }, piloto, mem, dt) or {}
+      guinada = c.r, guinadaEsperada = c.vx * base / (L + .0025 * c.vx ^ 2), direccion = base, curva = 1, freno = 0 }, piloto, mem, dt) or {}
     local quiere = o.volante or base
-    delta = delta + math.max(-7 * dt, math.min(7 * dt, quiere - delta))     -- velocidad real de manos
+    delta = delta + math.max(-7 * dt, math.min(7 * dt, quiere - delta))
     paso(c, delta, o.freno or 0, o.gas or .2, dt)
     if t > 1.5 then maxB = math.max(maxB, math.abs(math.atan(c.vy / c.vx))) end
     if math.abs(math.atan(c.vy / c.vx)) > 1.0 then return false, 90 end
@@ -48,10 +45,8 @@ function R.derrape(piloto, golpe, conTecnica)
   return math.abs(c.atras) < .1, math.deg(maxB)
 end
 
--- 2) Entrada a una curva de radio decreciente hasta el vértice, con y sin trail braking
 local kv, largoEsp, recta = 1 / 24, 45, 140
 local function curvatura(s) return s < recta and 0 or s < recta + largoEsp and kv * (s - recta) / largoEsp or kv end
--- s0: metro donde empieza a frenar. Sin trail, suelta el freno en cuanto la curva carga el auto.
 function R.entrada(trail, s0)
   local vv = math.sqrt(.88 * mu * g / kv)
   local px, py, ps, ruta = 0, 0, 0, {}
@@ -71,11 +66,11 @@ function R.entrada(trail, s0)
     if s >= s0 and not listo then frenando = true end
     local freno, gas = 0, frenando and 0 or 1
     if frenando and v <= vv + .1 then frenando, listo = false, true end
-    if frenando and (trail or math.abs(c.ay or 0) < .25 * g) then freno = .80 end
-    if listo then gas = .25 end                                 -- mantiene hasta pasar el vértice
+    if frenando and math.abs(c.ay or 0) < .25 * g then freno = .80 end
+    if listo then gas = .25 end
     if trail then
       local o = T.calcular({ v = v, vVertice = vv, distVertice = recta + largoEsp - s, ay = (c.ay or 0) / g, deslizTras = c.atras or 0,
-        guinada = c.r, guinadaEsperada = v * k, direccion = quiere, frenando = frenando }, pilotos[2], mem, dt)
+        guinada = c.r, guinadaEsperada = v * k, direccion = quiere, curva = 1, freno = freno }, pilotos[2], mem, dt)
       freno, gas = o.freno or freno, o.gas or gas; if o.volante then quiere = o.volante end
       modos[o.modo] = (modos[o.modo] or 0) + dt
     end

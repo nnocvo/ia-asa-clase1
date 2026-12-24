@@ -1,7 +1,3 @@
--- SPDX-License-Identifier: GPL-3.0-only
--- Generado en la etapa 01 a partir de la malla de asa26. Posiciones en fracción de vuelta (0 a 1).
--- zona: calidad para adelantar | salida: importancia de salir bien | exterior: se puede pasar por fuera
--- zona, salida y exterior son juicios iniciales: se ajustan con pruebas.
 return {
   largo = 1575.3,
   { nombre = 'C1', lado = 'izquierda', ini = 0.1103, frenada = 0.1128, vertice = 0.1372, fin = 0.1434, vEntrada = 128, vVertice = 112, zona = 0.45, salida = 0.60, exterior = true },

@@ -1,21 +1,21 @@
--- SPDX-License-Identifier: GPL-3.0-only
--- Puente entre Assetto Corsa (CSP) y el núcleo de decisiones.
--- SIN PROBAR EN EL JUEGO: los nombres de campos se confirman en la etapa 03.
 local cerebro = require('nucleo/decision')
 local tecnica = require('nucleo/tecnica')
+local ritmo = require('nucleo/ritmo')
+local telemetria = require('nucleo/telemetria')
 local curvas = require('datos/curvas')
 local pilotos = require('datos/pilotos')
 
 local LARGO = curvas.largo
 local activo, avisos, autos, reloj = false, {}, {}, 0
-local avanzada = false                                    -- trail braking y contravolante (experimental)
+local avanzada = false
 local vueltasTotales = 99
 local prueba = { auto = 1, lat = 0, encendida = false, guion = nil, resultado = '' }
 local vueltas = {}
+local escuelas, relojGuardar = {}, 0
+local medidores = {}
 
 local function avisar(clave, txt) if not avisos[clave] then avisos[clave] = txt; ac.log('[IA ASA] ' .. txt) end end
 
--- Llamadas y lecturas protegidas: si algo no existe en esta versión de CSP, se informa y no se cae.
 local function fis(nombre, ...)
   local ok, err = pcall(function(...) return physics[nombre](...) end, ...)
   if not ok then avisar(nombre, 'physics.' .. nombre .. ' falló: ' .. tostring(err)) end
@@ -39,16 +39,62 @@ local function lateral(car)
   local ok, v = pcall(function() return ac.worldCoordinateToTrack(car.position).x end)
   return ok and v or 0
 end
-local function distancia(de, a) return ((a - de + 0.5) % 1 - 0.5) * LARGO end   -- + si 'a' va adelante
+local function distancia(de, a) return ((a - de + 0.5) % 1 - 0.5) * LARGO end
 
 pcall(function() ac.log('[IA ASA] app cargada, CSP ' .. tostring(ac.getPatchVersion())) end)
 
 local function restaurar()
   for i in pairs(autos) do
     fis('setAISplineOffset', i, 0, false); fis('setAICaution', i, 1)
-    fis('setAIBrakeHint', i, 1); fis('setAIThrottleLimit', i, 1)
+    fis('setAIBrakeHint', i, 1); fis('setAIThrottleLimit', i, 1); fis('setAITyresHint', i, 1)
+    if autos[i].nivel then fis('setAILevel', i, autos[i].nivel) end
   end
   autos = {}
+end
+
+local almacen
+local function guardado(modelo)
+  local ok = pcall(function() almacen = almacen or ac.storage({ ritmo = '' }) end)
+  if not ok or not almacen then avisar('storage', 'No se puede guardar lo aprendido'); return nil end
+  for m, txt in tostring(almacen.ritmo):gmatch('([^:;]+):([^;]*);') do if m == modelo then return txt end end
+end
+local function escuelaDe(i)
+  local ok, modelo = pcall(function() return ac.getCarID(i) end)
+  modelo = ok and modelo or 'auto'
+  if not escuelas[modelo] then escuelas[modelo] = ritmo.cargar(guardado(modelo), #curvas) end
+  return escuelas[modelo], modelo
+end
+local function guardarRitmo()
+  local t = {}
+  for modelo, e in pairs(escuelas) do
+    t[#t + 1] = modelo .. ':' .. ritmo.guardar(e) .. ';'
+    ac.log('[IA ASA] ritmo modelo=' .. modelo .. ' ' .. ritmo.guardar(e))
+  end
+  if almacen and #t > 0 then pcall(function() almacen.ritmo = table.concat(t) end) end
+end
+
+local function medir(sim, dt)
+  for i = 0, leer(sim, 'carsCount', 0) - 1 do
+    local c = ac.getCar(i)
+    if c then
+      local m = medidores[i]
+      if not m then m = { tel = telemetria.nueva(), quieto = 0 }; medidores[i] = m end
+      local kmh, pos = leer(c, 'speedKmh', 0), leer(c, 'splinePosition', 0)
+      local lista = telemetria.paso(m.tel, curvas, pos, kmh, dt)
+      if lista then
+        m.minimos = {}
+        for n, d in ipairs(lista) do m.minimos[n] = d.min / 3.6 end
+        ac.log(string.format('[IA ASA] tramos auto=%d quien=%s n=%d %s', i, autos[i] and autos[i].p.nombre or (leer(c, 'isAIControlled', i > 0) and 'IA' or 'jugador'),
+          m.tel.n, telemetria.texto(lista)))
+      end
+      m.quieto = kmh < 8 and m.quieto + dt or 0
+      if m.quieto > 6 and not m.avisado and autos[i] and vueltas[i] then
+        m.avisado = true
+        ac.log(string.format('[IA ASA] detenido auto=%d curva=%s pos=%.3f estado=%s modo=%s', i, curvas[telemetria.zona(curvas, pos)].nombre, pos,
+          autos[i].o and autos[i].o.estado or '-', autos[i].modo or '-'))
+      elseif kmh > 40 then m.avisado = false end
+    end
+  end
 end
 
 local function leerTodos(sim)
@@ -69,7 +115,7 @@ local function situacion(yo, todos, c, sim, t)
   for _, r in ipairs(todos) do
     if r.i ~= yo.i then
       local d = distancia(yo.pos, r.pos)
-      if math.abs(d) < 5.0 and math.abs(r.lat - yo.lat) > 0.3 then   -- al lado, no detrás
+      if math.abs(d) < 5.0 and math.abs(r.lat - yo.lat) > 0.3 then
         if r.lat < yo.lat then s.ocupadoIzq = true else s.ocupadoDer = true end
       end
       if d > 0 and d < s.distDel then
@@ -88,7 +134,6 @@ local function situacion(yo, todos, c, sim, t)
   return s
 end
 
--- Datos del auto necesarios para pasar de ángulo de rueda a volante
 local function medidas(i)
   local d = { ejes = 2.45, atras = 1.45, giro = 0.55 }
   local ok = pcall(function()
@@ -101,7 +146,6 @@ local function medidas(i)
   return d
 end
 
--- Prueba guiada: 8 s a la izquierda, 8 s a la derecha y veredicto en el registro
 local function guion(paso)
   local g = prueba.guion
   local car = ac.getCar(prueba.auto)
@@ -122,7 +166,6 @@ local function guion(paso)
   end
 end
 
--- Anota cada vuelta para compararla con el tiempo de referencia real
 local function anotarVueltas(todos)
   for _, c in ipairs(todos) do
     if vueltas[c.i] and c.vuelta > vueltas[c.i] then
@@ -135,35 +178,34 @@ local function anotarVueltas(todos)
   end
 end
 
--- Corre en cada cuadro: el contravolante no puede esperar 0,1 s
 local function aplicarTecnica(i, a, dt)
   local ok, err = pcall(function()
     local car = ac.getCar(i)
     a.med = a.med or medidas(i)
     a.tec = a.tec or tecnica.nuevaMemoria()
     local look, vel, d = car.look, car.velocity, a.med
-    local rumbo = math.atan2(look.x, look.z)              -- crece hacia la izquierda
+    local rumbo = math.atan2(look.x, look.z)
     local giro = a.rumbo and ((rumbo - a.rumbo + math.pi) % (2 * math.pi) - math.pi) / math.max(dt, .001) or 0
     a.rumbo, a.guinada = rumbo, (a.guinada or 0) + (giro - (a.guinada or 0)) * math.min(dt * 25, 1)
     local vx = math.max(vel.x * look.x + vel.z * look.z, 1)
-    local vy = vel.x * look.z - vel.z * look.x            -- positivo hacia la izquierda
-    if math.abs(vy / vx) < .05 and vx > 12 then           -- aprende hacia qué lado gira el volante del juego
+    local vy = vel.x * look.z - vel.z * look.x
+    if math.abs(vy / vx) < .05 and vx > 12 then
       a.signo = math.max(-50, math.min(50, (a.signo or 0) + car.steer * a.guinada * dt))
     end
-    if math.abs(a.signo or 0) < 5 then return end         -- todavía no hay evidencia suficiente
+    if math.abs(a.signo or 0) < 5 then return end
 
-    local c = curvaSiguiente(car.splinePosition)
+    local c, ic = curvaSiguiente(car.splinePosition)
     local dist = 6 + vx * .45
     local meta = ac.trackProgressToWorldCoordinate((car.splinePosition + dist / LARGO) % 1, false)
     local dx, dz = meta.x - car.position.x, meta.z - car.position.z
     local ang = math.atan2(dx * look.z - dz * look.x, dx * look.x + dz * look.z)
     local dir = math.atan(2 * d.ejes * math.sin(ang) / math.max(math.sqrt(dx * dx + dz * dz), 4))
-    local o = tecnica.calcular({ v = vx, vVertice = c.vVertice / 3.6, distVertice = (c.vertice - car.splinePosition) * LARGO,
+    local o = tecnica.calcular({ v = vx, vVertice = medidores[i] and medidores[i].minimos and medidores[i].minimos[ic], distVertice = (c.vertice - car.splinePosition) * LARGO,
       ay = vx * a.guinada / 9.81, deslizTras = math.atan((vy - d.atras * a.guinada) / vx), guinada = a.guinada,
       guinadaEsperada = vx * dir / (d.ejes + .0025 * vx * vx), direccion = dir,
-      frenando = car.splinePosition >= c.frenada and car.brake > .02 }, a.p, a.tec, dt)
+      curva = ic, freno = a.modo == 'TRAIL' and 0 or car.splinePosition >= c.frenada and car.brake or 0 }, a.p, a.tec, dt)
     a.modo = o.modo
-    if o.modo == 'BASE' then return end                   -- sin orden propia: manda la IA del juego
+    if o.modo == 'BASE' then return end
     local mando = ac.overrideCarControls(i)
     if o.volante then mando.steer = math.max(-1, math.min(1, o.volante / d.giro)) * (a.signo > 0 and 1 or -1) end
     if o.freno then mando.brake = o.freno end
@@ -172,13 +214,28 @@ local function aplicarTecnica(i, a, dt)
   if not ok then avanzada = false; avisar('tecnica', 'Técnica avanzada apagada: ' .. tostring(err)) end
 end
 
+local function aprender(a, yo, s, ic)
+  if a.zona ~= ic then
+    if a.pasada then ritmo.cerrar(a.escuela[a.zona], a.pasada) end
+    a.zona, a.pasada = ic, ritmo.nuevaPasada(a.escuela[ic])
+  end
+  if not s.enCurva then return end
+  local car = ac.getCar(yo.i)
+  local ok, desliz = pcall(function() return (math.abs(car.wheels[0].slipAngle) + math.abs(car.wheels[1].slipAngle)) / 2 end)
+  if not ok then avisar('desliz', 'No se puede leer el deslizamiento: el ritmo no se ajusta'); return end
+  ritmo.muestra(a.pasada, { desliz = desliz, freno = leer(car, 'brake', 0),
+    fuera = leer(car, 'wheelsOutside', 0) >= 3 or math.abs(yo.lat) > 1.8,
+    libre = a.mem.estado == 'RITMO' and s.gapDel > 0.8 and not a.modoPropio })
+end
+
 function script.update(dt)
   local sim = ac.getSim()
+  medir(sim, dt)
   if activo and avanzada and permitido() then
     for i, a in pairs(autos) do aplicarTecnica(i, a, dt) end
   end
   reloj = reloj + dt
-  if reloj < 0.1 then return end                          -- decide 10 veces por segundo
+  if reloj < 0.1 then return end
   local paso = reloj; reloj = 0
   anotarVueltas(leerTodos(sim))
   if not permitido() then return end
@@ -193,6 +250,8 @@ function script.update(dt)
   local okV, v = pcall(function() return ac.getSession(sim.currentSessionIndex).laps end)
   if okV and v and v > 0 then vueltasTotales = v
   elseif not okV then avisar('vueltas', 'No se pudo leer el total de vueltas') end
+  relojGuardar = relojGuardar + paso
+  if relojGuardar > 30 then relojGuardar = 0; guardarRitmo() end
   local todos = leerTodos(sim)
   for _, yo in ipairs(todos) do
     if yo.ia then
@@ -200,17 +259,25 @@ function script.update(dt)
       if not a then
         a = { mem = cerebro.nuevaMemoria(yo.i + 1), p = pilotos[yo.i % #pilotos + 1], lat = yo.lat, carril = yo.lat }
         autos[yo.i] = a
+        local modelo
+        a.escuela, modelo = escuelaDe(yo.i)
+        a.nivel = leer(ac.getCar(yo.i), 'aiLevel', 1)
+        fis('setAILevel', yo.i, 1)
+        ac.log(string.format('[IA ASA] piloto auto=%d modelo=%s nombre=%s nivel_original=%.2f', yo.i, modelo, a.p.nombre, a.nivel))
       end
       local c, ic = curvaSiguiente(yo.pos)
       local s = situacion(yo, todos, c, sim, t)
       s.carrilLargada = math.max(-0.7, math.min(0.7, a.carril))
       local o = cerebro.decidir(s, a.p, a.mem, c, ic, paso)
-      local maxPaso = 0.9 * paso                          -- movimiento lateral suave
+      local maxPaso = 0.9 * paso
       a.lat = a.lat + math.max(-maxPaso, math.min(maxPaso, o.lat - a.lat))
       a.o, a.gap = o, s.gapDel
+      a.modoPropio = avanzada and a.modo and a.modo ~= 'BASE'
+      aprender(a, yo, s, ic)
       fis('setAISplineOffset', yo.i, a.lat, true)
       fis('setAICaution', yo.i, o.cautela)
-      fis('setAIBrakeHint', yo.i, o.freno)
+      fis('setAIBrakeHint', yo.i, o.freno * a.pasada.freno)
+      fis('setAITyresHint', yo.i, a.pasada.agarre * (0.7 + 0.3 * a.p.ritmo))
       fis('setAIThrottleLimit', yo.i, o.gas)
     end
   end
@@ -220,12 +287,22 @@ function script.windowMain()
   if not permitido() then
     ui.textWrapped('La pista no autoriza el control físico. Instala el parche de asa26 (surfaces.ini) y reinicia la sesión.')
   end
-  if ui.checkbox('IA activa', activo) then activo = not activo; if not activo then restaurar() end end
+  if ui.checkbox('IA activa', activo) then activo = not activo; if not activo then guardarRitmo(); restaurar() end end
   if ui.button('Prueba guiada (auto 1)') then prueba.guion = { t = 0, suma = { 0, 0 }, n = { 0, 0 } } end
   if prueba.resultado ~= '' then ui.textWrapped(prueba.resultado) end
   if ui.checkbox('Prueba lateral manual (auto 1)', prueba.encendida) then prueba.encendida = not prueba.encendida end
   if prueba.encendida then prueba.lat = ui.slider('##lat', prueba.lat, -1, 1, 'Lateral: %.2f') end
   if ui.checkbox('Trail braking y contravolante (experimental)', avanzada) then avanzada = not avanzada end
+  if ui.button('Olvidar el ritmo aprendido') then
+    escuelas = {}
+    if almacen then almacen.ritmo = '' end
+    restaurar()
+  end
+  for modelo, e in pairs(escuelas) do
+    local suma, n = 0, 0
+    for _, z in ipairs(e) do suma, n = suma + z.agarre, n + z.pasadas end
+    ui.text(string.format('Ritmo %s: agarre x%.2f, %d curvas aprendidas', modelo, suma / #e, n))
+  end
   ui.separator()
   for i, a in pairs(autos) do
     if type(a) == 'table' and a.o then

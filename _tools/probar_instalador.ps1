@@ -1,5 +1,4 @@
-﻿# Prueba el instalador contra un juego de mentira. Uso: powershell -ExecutionPolicy Bypass -File _tools/probar_instalador.ps1
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
 $t = Join-Path ([IO.Path]::GetTempPath()) "ia asa $([guid]::NewGuid().ToString('N').Substring(0,6))"
 $ac = Join-Path $t 'Steam Library/assettocorsa'; $pista = Join-Path $ac 'content/tracks/asa26'

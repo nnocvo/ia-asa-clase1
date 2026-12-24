@@ -18,7 +18,7 @@ El juego conduce. Para la táctica, la app mueve estos controles: posición late
 ## Trail braking y contravolante (experimental, apagado por defecto)
 Viven en `nucleo/tecnica.lua` y escriben sobre volante, freno y gas solo mientras hacen falta. El resto del tiempo conduce el juego.
 
-- **Trail braking:** entra frenando y suelta el freno a medida que la curva carga el auto, hasta el vértice. `trail` y `ayMax` regulan el riesgo.
+- **Trail braking:** alarga el final de la frenada de la IA hasta 0,9 s, una vez por curva, y solo si va más rápido que el mínimo que ese auto ya logró ahí. En la simulación gana 0,1 s por curva cerrada. `trail`, `trailMax` y `ayMax` regulan el riesgo.
 - **Contravolante:** se activa si la cola desliza más de 8 grados y el auto gira más de lo que pide la curva. Corrige con el volante, suelta el freno y da 40 % de gas, porque la tracción delantera endereza el auto.
 - **Personalidad:** `consistencia` define cuánto tarda en reaccionar (0,05 a 0,20 s) y con qué precisión.
 

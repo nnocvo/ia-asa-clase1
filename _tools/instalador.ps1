@@ -1,6 +1,4 @@
-﻿# SPDX-License-Identifier: GPL-3.0-only
-# Instala, desinstala o trae el informe del mod. Lo llaman los .bat de la raíz.
-param([ValidateSet('instalar','desinstalar','informe')][string]$Accion = 'instalar', [string]$Ruta = '', [string]$Logs = '')
+﻿param([ValidateSet('instalar','desinstalar','informe')][string]$Accion = 'instalar', [string]$Ruta = '', [string]$Logs = '')
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
 $app = 'IA_ASA_Clase1'
@@ -16,7 +14,6 @@ function BuscarJuego {
     $r = (Get-Content -LiteralPath $memoria -Encoding UTF8 -TotalCount 1)
     if (EsJuego $r) { return $r }
   }
-  # Steam guarda en libraryfolders.vdf todas las carpetas donde instala juegos
   $steam = @()
   foreach ($k in @(@('HKCU:\Software\Valve\Steam','SteamPath'), @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam','InstallPath'))) {
     try { $steam += (Get-ItemProperty -Path $k[0] -ErrorAction Stop).($k[1]) } catch {}
@@ -32,7 +29,7 @@ function BuscarJuego {
     $bibliotecas += (Join-Path $d.Root 'SteamLibrary'), (Join-Path $d.Root 'Steam'), (Join-Path $d.Root 'Program Files (x86)/Steam')
   }
   foreach ($b in $bibliotecas | Where-Object { $_ } | Select-Object -Unique) {
-    $r = [IO.Path]::Combine($b, 'steamapps', 'common', 'assettocorsa')   # tolera discos desconectados
+    $r = [IO.Path]::Combine($b, 'steamapps', 'common', 'assettocorsa')
     if (EsJuego $r) { return $r }
   }
   $r = (Read-Host 'No encontré Assetto Corsa. Pega la ruta de la carpeta assettocorsa').Trim('"', ' ')
@@ -47,10 +44,8 @@ function VersionCSP($ac) {
   if ($l) { return ($l -join ' ').Trim() } else { return 'desconocida' }
 }
 
-# Bytes del surfaces.ini del usuario con el permiso para que la app controle la IA.
-# Se edita su propio archivo: el mod no distribuye el de la pista.
 function SurfacesConPermiso($f) {
-  $lat = [Text.Encoding]::GetEncoding(28591)              # conserva cada byte tal como está
+  $lat = [Text.Encoding]::GetEncoding(28591)
   $t = $lat.GetString([IO.File]::ReadAllBytes($f))
   $nl = "`n"; if ($t.Contains("`r`n")) { $nl = "`r`n" }
   $lineas = New-Object System.Collections.Generic.List[string]
@@ -80,7 +75,6 @@ function Instalar($ac, $pista) {
   $previo = @{}
   $estado = Join-Path $pista 'ia-asa-estado.txt'
   if (Test-Path -LiteralPath $estado) { foreach ($l in Get-Content -LiteralPath $estado) { $a, $h = $l -split '\|'; $previo[$a] = $h } }
-  # Primero se calcula todo: si algo falla, no queda nada a medias
   $contenido = @{
     'ai/fast_lane.ai'   = [IO.File]::ReadAllBytes((Join-Path $raiz 'src/pista/ai/fast_lane.ai'))
     'data/surfaces.ini' = SurfacesConPermiso (Join-Path $pista 'data/surfaces.ini')
@@ -92,7 +86,6 @@ function Instalar($ac, $pista) {
     $h = Huella $dst
     $hn = [BitConverter]::ToString($sha.ComputeHash([byte[]]$contenido[$a])).Replace('-', '')
     if ($h -ne $hn) {
-      # Solo se respalda un archivo que no haya puesto este instalador
       if ($h -ne $previo[$a]) {
         if ((Test-Path -LiteralPath $bak) -and (Huella $bak) -ne $h) { Move-Item -LiteralPath $bak "$bak.$(Get-Date -Format yyyyMMdd-HHmmss)" }
         Copy-Item -LiteralPath $dst $bak -Force
@@ -131,8 +124,7 @@ function Informe($ac) {
   $sale = @("Informe del $(Get-Date -Format 'yyyy-MM-dd HH:mm')", "CSP: $(VersionCSP $ac)", '')
   $n = 0
   foreach ($f in Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Extension -in '.log', '.txt' } | Sort-Object LastWriteTime) {
-    # Solo líneas de este mod: nada más del registro sale de ahí
-    $l = @(Select-String -LiteralPath $f.FullName -Pattern 'IA ASA', $app -SimpleMatch | Select-Object -Last 400 | ForEach-Object { $_.Line })
+    $l = @(Select-String -LiteralPath $f.FullName -Pattern 'IA ASA', $app -SimpleMatch | Select-Object -Last 2000 | ForEach-Object { $_.Line })
     if ($l.Count) { $sale += "== $($f.Name) ($($f.LastWriteTime.ToString('yyyy-MM-dd HH:mm')))"; $sale += $l; $n += $l.Count }
   }
   if (-not $n) { $sale += 'Sin líneas del mod: la app no se abrió o no alcanzó a registrar nada.' }

@@ -1,7 +1,3 @@
--- SPDX-License-Identifier: GPL-3.0-only
--- Personalidades (0 a 1). Se asignan por orden de auto; no son personas reales.
--- agresividad: acepta riesgo | paciencia: espera la zona buena | defensa: cierra la puerta
--- consistencia: comete menos errores | ritmo: velocidad pura
 return {
   { nombre = 'Cazador',      agresividad = .85, paciencia = .35, defensa = .55, consistencia = .70, ritmo = .96 },
   { nombre = 'Estratega',    agresividad = .55, paciencia = .90, defensa = .65, consistencia = .92, ritmo = .98 },

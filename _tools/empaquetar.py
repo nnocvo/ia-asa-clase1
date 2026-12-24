@@ -1,4 +1,3 @@
-"""Crea en dist/ el zip del release, con instalador, y las notas de la versión."""
 import pathlib, re, sys, zipfile
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
@@ -20,7 +19,6 @@ puntos = len(re.findall(r"^- ", resumen, re.M))
 if not 1 <= puntos <= 5 or not re.search(r"^- ", completo, re.M) or "{" in resumen + completo:
     sys.exit("El resumen lleva de 1 a 5 puntos, el completo al menos uno, y no puede quedar texto de la plantilla")
 
-# La versión anterior es la siguiente en el archivo: va de la más nueva a la más antigua
 repo = "https://github.com/nnocvo/ia-asa-clase1"
 i = versiones.index(version) + 1
 codigo = f"{repo}/compare/v{versiones[i]}...v{version}" if i < len(versiones) else f"{repo}/commits/v{version}"
