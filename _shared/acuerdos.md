@@ -12,7 +12,7 @@
 - Licencia: GPL-3.0, elegida por el dueño el 24-12-2026.
 - Los releases los publica GitHub Actions al subir una etiqueta `v*`, como prerelease hasta validar en el juego.
 - Todo release lleva changelog corto y completo, pedido por el dueño. `_tools/empaquetar.py` lo exige y GitHub no publica sin ellos. Pasos en `stages/04_release/`.
-- La v0.1.0 y la v0.2.0 se publican antes de probarlas en el juego, por decisión del dueño, como prerelease.
+- Primero release, después prueba: quien prueba es el hermano del dueño, en otro PC, y descarga cada versión desde GitHub. Las versiones sin probar salen como prerelease.
 - Código sin comentarios, pedido por el dueño. Reglas en `_shared/codigo.md`; las pruebas lo exigen.
 
 ## Abierto

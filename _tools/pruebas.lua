@@ -15,6 +15,7 @@ end
 local caz, est, mur = pilotos[1], pilotos[2], pilotos[3]
 es('solo', {}, est, 3, 'RITMO')
 es('largada', { tCarrera = 3 }, est, 1, 'LARGADA')
+es('largada en paralelo', { tCarrera = 3, ocupadoIzq = true }, est, 1, 'LARGADA')
 es('impacto', { gapDel = .2, distDel = 6, cierreDel = 9, idDel = 4 }, caz, 7, 'EVITAR')
 local cerca = { gapDel = .25, distDel = 14, cierreDel = 2, idDel = 4, tFrenada = 1.5 }
 local o, m = es('ataque en C3', cerca, caz, 3, 'ATACAR')
@@ -82,29 +83,48 @@ for i = 1, 600 do
 end
 assert(tt > .5 and tt < 1, 'trail pegado: ' .. tt); n = n + 1
 
-local real, esc = { 1.22, 1.35, 1.28, 1.15, 1.30, 1.05, 1.25, 1.18 }, ritmo.nuevaEscuela(8)
-local salidas, tarde, vueltasNec = 0, 0, nil
-for vuelta = 1, 40 do
-  local suma = 0
-  for i = 1, 8 do
-    for auto = 1, 3 do
-      local p = ritmo.nuevaPasada(esc[i])
-      local uso = p.agarre / real[i] * (1 + (math.random() - .5) * .03)
-      for _ = 1, 15 do ritmo.muestra(p, { desliz = 8 * uso ^ 4, freno = 0, fuera = uso > 1.07, libre = true }) end
-      if uso > 1.07 then salidas = salidas + 1; if vuelta > 15 then tarde = tarde + 1 end end
-      ritmo.cerrar(esc[i], p)
+local real = { 1.55, 1.42, 1.45, 1.30, 1.38, 1.38, 1.40, 1.60 }
+local salidas, tarde, vueltasNec, usoFinal = 0, 0, nil, 0
+for _, conRef in ipairs{ true, false } do
+  local semilla = {}
+  for i = 1, 8 do semilla[i] = { agarre = 1.05, freno = 1.05, vMin = conRef and 60 * real[i] ^ .5 or nil } end
+  local esc = ritmo.nuevaEscuela(curvas, semilla)
+  local nec
+  for vuelta = 1, 60 do
+    local suma, cuenta = 0, 0
+    for i = 1, 8 do
+      if not curvas[i].enlaza then
+        for auto = 1, 3 do
+          local p = ritmo.nuevaPasada(esc[i])
+          local uso = p.agarre / real[i]
+          local v = 60 / 3.6 * math.min(p.agarre, real[i]) ^ .5 * (uso > 1 and 1 - 1.5 * (uso - 1) or 1) * (1 + (math.random() - .5) * .02)
+          for _ = 1, 20 do ritmo.muestra(p, { v = v, desliz = 5, freno = .7, fuera = uso > 1.10, libre = true }, 50 / v / 20) end
+          if uso > 1.10 then salidas = salidas + 1; if vuelta > 25 then tarde = tarde + 1 end end
+          ritmo.cerrar(esc[i], p)
+        end
+        suma, cuenta = suma + math.min(esc[i].agarre / real[i], 1), cuenta + 1
+      end
     end
-    suma = suma + esc[i].agarre / real[i]
+    if not nec and suma / cuenta > .95 then nec = vuelta end
   end
-  if not vueltasNec and suma / 8 > .94 then vueltasNec = vuelta end
+  for i = 1, 8 do
+    local u = esc[i].agarre / real[i]
+    if not curvas[i].enlaza then assert(u > .90 and u < 1.09, 'ritmo mal en C' .. i .. ': ' .. u) end
+  end
+  if conRef then vueltasNec = nec end
+  assert(nec and nec <= (conRef and 5 or 15), 'ritmo lento: ' .. tostring(nec))
+  local copia = ritmo.cargar(ritmo.guardar(esc), curvas, semilla)
+  assert(ritmo.guardar(copia) == ritmo.guardar(esc)); n = n + 1
 end
-for i = 1, 8 do assert(esc[i].agarre / real[i] > .9 and esc[i].agarre / real[i] < 1.07, 'ritmo mal en C' .. i) end
-assert(vueltasNec and vueltasNec <= 8 and tarde == 0, 'ritmo no converge: ' .. tostring(vueltasNec) .. ' tarde ' .. tarde); n = n + 1
-assert(ritmo.guardar(ritmo.cargar(ritmo.guardar(esc), 8)) == ritmo.guardar(esc) and ritmo.cargar('x', 8)[1].agarre == 1); n = n + 1
-tec = tec .. string.format('\nRitmo: llega al 94 %% del agarre real en %d vueltas, con %d salidas de pista mientras aprende y ninguna después de la vuelta 15', vueltasNec, salidas)
-local antes = esc[1].agarre
-local pt = ritmo.nuevaPasada(esc[1]); for _ = 1, 9 do ritmo.muestra(pt, { desliz = 1, freno = 0, fuera = false, libre = false }) end
-ritmo.cerrar(esc[1], pt); assert(esc[1].agarre == antes, 'no debe aprender con tráfico'); n = n + 1
+assert(tarde == 0, 'sigue saliéndose: ' .. tarde); n = n + 1
+tec = tec .. string.format('\nRitmo: llega al 95 %% del agarre real en %d vueltas con referencia; %d salidas de pista al buscar el límite y ninguna después de la vuelta 25', vueltasNec, salidas)
+local e1 = ritmo.nuevaEscuela(curvas)
+local pt = ritmo.nuevaPasada(e1[1]); for _ = 1, 9 do ritmo.muestra(pt, { v = 20, desliz = 1, freno = 0, fuera = false, libre = false }, .1) end
+ritmo.cerrar(e1[1], pt); assert(e1[1].agarre == 1.05, 'no debe aprender con tráfico'); n = n + 1
+local lento = ritmo.nuevaEscuela(curvas, { { agarre = 1, freno = 1.1, vMin = 100 } })
+local pl = ritmo.nuevaPasada(lento[1]); for _ = 1, 9 do ritmo.muestra(pl, { v = 12, desliz = 20, freno = .9, fuera = false, libre = true }, .1) end
+assert(ritmo.cerrar(lento[1], pl) == 'pasado' and lento[1].freno < 1.1 and lento[1].agarre == 1, 'si llega pasado debe frenar antes'); n = n + 1
+assert(ritmo.grupo(curvas, 5) == 6 and ritmo.grupo(curvas, 6) == 6); n = n + 1
 
 local tm, pos, tot, listas = tel.nueva(), .97, 0, 0
 for i = 1, 60 * 200 do

@@ -2,6 +2,8 @@
 
 Un trabajo: publicar un release con changelog corto y completo. Obligatorio en cada versión.
 
+Orden: las versiones de prueba salen antes de `03_prueba-en-juego`, porque quien prueba las descarga desde aquí. Una versión estable solo sale después de aprobar esa etapa.
+
 ## Inputs
 - Working (this run): `../../CHANGELOG.md`
 - Working (this run): `../../src/app/IA_ASA_Clase1/manifest.ini`

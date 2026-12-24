@@ -3,6 +3,7 @@ local tecnica = require('nucleo/tecnica')
 local ritmo = require('nucleo/ritmo')
 local telemetria = require('nucleo/telemetria')
 local curvas = require('datos/curvas')
+local semillas = require('datos/ritmos')
 local pilotos = require('datos/pilotos')
 
 local LARGO = curvas.largo
@@ -54,23 +55,37 @@ end
 
 local almacen
 local function guardado(modelo)
-  local ok = pcall(function() almacen = almacen or ac.storage({ ritmo = '' }) end)
+  local ok = pcall(function() almacen = almacen or ac.storage({ ritmo3 = '' }) end)
   if not ok or not almacen then avisar('storage', 'No se puede guardar lo aprendido'); return nil end
-  for m, txt in tostring(almacen.ritmo):gmatch('([^:;]+):([^;]*);') do if m == modelo then return txt end end
+  for m, txt in tostring(almacen.ritmo3):gmatch('([^:;]+):([^;]*);') do if m == modelo then return txt end end
 end
 local function escuelaDe(i)
   local ok, modelo = pcall(function() return ac.getCarID(i) end)
   modelo = ok and modelo or 'auto'
-  if not escuelas[modelo] then escuelas[modelo] = ritmo.cargar(guardado(modelo), #curvas) end
+  if not escuelas[modelo] then escuelas[modelo] = ritmo.cargar(guardado(modelo), curvas, semillas[modelo]) end
   return escuelas[modelo], modelo
 end
 local function guardarRitmo()
   local t = {}
   for modelo, e in pairs(escuelas) do
     t[#t + 1] = modelo .. ':' .. ritmo.guardar(e) .. ';'
-    ac.log('[IA ASA] ritmo modelo=' .. modelo .. ' ' .. ritmo.guardar(e))
+    ac.log('[IA ASA] ritmo modelo=' .. modelo .. ' ' .. ritmo.texto(e))
   end
-  if almacen and #t > 0 then pcall(function() almacen.ritmo = table.concat(t) end) end
+  if almacen and #t > 0 then pcall(function() almacen.ritmo3 = table.concat(t) end) end
+end
+
+local function deslizar(car)
+  local ok, v = pcall(function() return (math.abs(car.wheels[0].slipAngle) + math.abs(car.wheels[1].slipAngle)) / 2 end)
+  if not ok then avisar('desliz', 'No se puede leer el deslizamiento'); return 0 end
+  return v
+end
+
+local function repartir(t)
+  local suma, r = 0, {}
+  for _, v in pairs(t) do suma = suma + v end
+  for n, v in pairs(t) do r[#r + 1] = string.format('%s=%.0f', n, 100 * v / math.max(suma, 0.01)) end
+  table.sort(r)
+  return table.concat(r, ' ')
 end
 
 local function medir(sim, dt)
@@ -80,14 +95,24 @@ local function medir(sim, dt)
       local m = medidores[i]
       if not m then m = { tel = telemetria.nueva(), quieto = 0 }; medidores[i] = m end
       local kmh, pos = leer(c, 'speedKmh', 0), leer(c, 'splinePosition', 0)
-      local lista = telemetria.paso(m.tel, curvas, pos, kmh, dt)
+      local lista = telemetria.paso(m.tel, curvas, pos, kmh, dt, kmh > 30 and deslizar(c) or 0)
       if lista then
         m.minimos = {}
-        for n, d in ipairs(lista) do m.minimos[n] = d.min / 3.6 end
+        local jugador = not leer(c, 'isAIControlled', i > 0)
+        local escuela = jugador and escuelaDe(i)
+        for n, d in ipairs(lista) do
+          m.minimos[n] = d.min / 3.6
+          if escuela and not curvas[n].enlaza then ritmo.referencia(escuela[n], d.t, d.min / 3.6) end
+        end
+        if autos[i] then
+          ac.log(string.format('[IA ASA] conducta auto=%d %s | %s', i, repartir(autos[i].estados), repartir(autos[i].notas)))
+          autos[i].estados, autos[i].notas = {}, {}
+        end
         ac.log(string.format('[IA ASA] tramos auto=%d quien=%s n=%d %s', i, autos[i] and autos[i].p.nombre or (leer(c, 'isAIControlled', i > 0) and 'IA' or 'jugador'),
           m.tel.n, telemetria.texto(lista)))
       end
-      m.quieto = kmh < 8 and m.quieto + dt or 0
+      m.corrio = m.corrio or kmh > 40
+      m.quieto = kmh < 8 and m.corrio and (vueltas[i] or 0) < vueltasTotales and m.quieto + dt or 0
       if m.quieto > 6 and not m.avisado and autos[i] and vueltas[i] then
         m.avisado = true
         ac.log(string.format('[IA ASA] detenido auto=%d curva=%s pos=%.3f estado=%s modo=%s', i, curvas[telemetria.zona(curvas, pos)].nombre, pos,
@@ -214,18 +239,21 @@ local function aplicarTecnica(i, a, dt)
   if not ok then avanzada = false; avisar('tecnica', 'Técnica avanzada apagada: ' .. tostring(err)) end
 end
 
-local function aprender(a, yo, s, ic)
-  if a.zona ~= ic then
-    if a.pasada then ritmo.cerrar(a.escuela[a.zona], a.pasada) end
-    a.zona, a.pasada = ic, ritmo.nuevaPasada(a.escuela[ic])
+local function aprender(a, yo, s, ic, dt)
+  local g = ritmo.grupo(curvas, ic)
+  if a.zona ~= g then
+    if a.pasada then
+      local r = ritmo.cerrar(a.escuela[a.zona], a.pasada)
+      a.notas[r] = (a.notas[r] or 0) + 1
+    end
+    a.zona, a.pasada = g, ritmo.nuevaPasada(a.escuela[g])
   end
-  if not s.enCurva then return end
+  a.estados[a.mem.estado] = (a.estados[a.mem.estado] or 0) + dt
+  if ic ~= g or yo.pos < curvas[g].frenada or yo.pos > curvas[g].fin then return end
   local car = ac.getCar(yo.i)
-  local ok, desliz = pcall(function() return (math.abs(car.wheels[0].slipAngle) + math.abs(car.wheels[1].slipAngle)) / 2 end)
-  if not ok then avisar('desliz', 'No se puede leer el deslizamiento: el ritmo no se ajusta'); return end
-  ritmo.muestra(a.pasada, { desliz = desliz, freno = leer(car, 'brake', 0),
+  ritmo.muestra(a.pasada, { v = yo.v, desliz = deslizar(car), freno = leer(car, 'brake', 0),
     fuera = leer(car, 'wheelsOutside', 0) >= 3 or math.abs(yo.lat) > 1.8,
-    libre = a.mem.estado == 'RITMO' and s.gapDel > 0.8 and not a.modoPropio })
+    libre = a.mem.estado == 'RITMO' and s.gapDel > 0.8 and not a.modoPropio }, dt)
 end
 
 function script.update(dt)
@@ -257,7 +285,7 @@ function script.update(dt)
     if yo.ia then
       local a = autos[yo.i]
       if not a then
-        a = { mem = cerebro.nuevaMemoria(yo.i + 1), p = pilotos[yo.i % #pilotos + 1], lat = yo.lat, carril = yo.lat }
+        a = { mem = cerebro.nuevaMemoria(yo.i + 1), p = pilotos[yo.i % #pilotos + 1], lat = yo.lat, carril = yo.lat, estados = {}, notas = {} }
         autos[yo.i] = a
         local modelo
         a.escuela, modelo = escuelaDe(yo.i)
@@ -273,7 +301,7 @@ function script.update(dt)
       a.lat = a.lat + math.max(-maxPaso, math.min(maxPaso, o.lat - a.lat))
       a.o, a.gap = o, s.gapDel
       a.modoPropio = avanzada and a.modo and a.modo ~= 'BASE'
-      aprender(a, yo, s, ic)
+      aprender(a, yo, s, ic, paso)
       fis('setAISplineOffset', yo.i, a.lat, true)
       fis('setAICaution', yo.i, o.cautela)
       fis('setAIBrakeHint', yo.i, o.freno * a.pasada.freno)
@@ -295,7 +323,8 @@ function script.windowMain()
   if ui.checkbox('Trail braking y contravolante (experimental)', avanzada) then avanzada = not avanzada end
   if ui.button('Olvidar el ritmo aprendido') then
     escuelas = {}
-    if almacen then almacen.ritmo = '' end
+    for i in pairs(medidores) do medidores[i] = nil end
+    if almacen then almacen.ritmo3 = '' end
     restaurar()
   end
   for modelo, e in pairs(escuelas) do

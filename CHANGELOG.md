@@ -2,6 +2,41 @@
 
 Cada versión lleva un resumen corto y la lista completa. Cómo se escribe: [04_release](stages/04_release/CONTEXT.md).
 
+## 0.3.0 - 2026-12-24
+
+### Resumen
+
+- La IA parte más rápida y aprende por resultado: tiempo y salida de cada curva
+- Usa tus propias vueltas para saber cuánto le falta en cada curva
+- Corregida la horquilla C6, donde llegaba pasada y perdía hasta 2 s
+- Largada ordenada: cada auto mantiene su carril
+- Versión de prueba: falta confirmar el nuevo ritmo en el juego
+
+### Completo
+
+#### Nuevo
+- Ritmo inicial por curva para `chevrolet_corsa`, calculado con la carrera de prueba de la v0.2.0
+- La velocidad mínima del jugador, con el mismo auto, guía cuánto subir en cada curva
+- Informe con deslizamiento por curva, porcentaje de tiempo en cada estado y resultado del aprendizaje
+
+#### Cambiado
+- El ritmo se ajusta por tiempo de tramo y velocidad de salida, ya no por deslizamiento
+- C5 y C6 se aprenden juntas, porque la frenada de C6 empieza en C5
+- La IA levanta menos cuando sigue de cerca a otro auto
+- Lo aprendido con la v0.2.0 se descarta: estaba mal calibrado
+
+#### Corregido
+- La IA bajaba su ritmo en C1, C2, C4 y C8 aunque el auto tenía agarre de sobra
+- La IA no frenaba a tiempo para C6
+- La largada empezaba en modo paralelo y los autos se movían de carril
+- Aviso falso de auto detenido en la grilla y al terminar la carrera
+
+#### Problemas conocidos
+- En la prueba de la v0.2.0, la mejor IA quedó a 3,58 s del jugador
+- Los valores iniciales son para `chevrolet_corsa`; otros autos parten más conservadores y aprenden en carrera
+- No está confirmado que el juego avise cuando un auto de la IA se sale de la pista
+- El trail braking y el contravolante siguen siendo experimentales y vienen apagados
+
 ## 0.2.0 - 2026-12-24
 
 ### Resumen

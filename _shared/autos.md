@@ -1,6 +1,6 @@
 # Autos - Clase 1 Chile
 
-Confirmado por el dueño: motor 1.6 de 8 válvulas, computadora (ECU) original. Auto de referencia: Chevrolet Corsa 1.6 8V, el que usa su hermano.
+Confirmado por el dueño: motor 1.6 de 8 válvulas, computadora (ECU) original. Auto de referencia: Chevrolet Corsa 1.6 8V, el que usa su hermano. Mod en uso: carpeta `chevrolet_corsa`.
 
 Consecuencia para la IA: poca potencia, así que perder velocidad en curva cuesta caro. Pesan más la salida de curva, el rebufo y conservar inercia.
 
@@ -11,6 +11,8 @@ Consecuencia para la IA: poca potencia, así que perder velocidad en curva cuest
 Metas para la IA, propuestas: mejor piloto en clasificación 57,0 a 57,5 s; ritmo de carrera 57,5 a 59 s según personalidad.
 
 El modelo de la etapa 01 da 61,1 s. Para llegar a 56,8 s con 85 hp necesitaría un agarre de 1,43, alto para un semi-slick: el auto real tiene más potencia, usa más pista que la línea candidata, o ambas. Se ajusta con vueltas en el juego, no subiendo el agarre a ciegas.
+
+En el juego, con `chevrolet_corsa`, la mejor vuelta del jugador es 57,608 s (24-12-2026): el mod queda a 0,8 s del tiempo real, sirve para calibrar.
 
 ## Corsa 1.6 8V de calle (fichas públicas)
 
@@ -35,5 +37,5 @@ Fuentes: https://www.fichacompleta.com.br/es/carros/chevrolet/corsa-gl-1-6-1999 
 950 kg y unos 85 hp a la rueda, dentro de lo esperable para 92 a 100 hp de motor.
 
 ## Pendiente
-- Generación del Corsa, peso con piloto y neumático reales
+- Potencia y peso del mod `chevrolet_corsa`; peso con piloto y neumático reales
 - Otros modelos de la parrilla

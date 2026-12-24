@@ -2,7 +2,7 @@ local M = {}
 
 M.cfg = {
   gapAtaque = 0.9, gapSeguir = 1.6, gapDefensa = 0.7, gapParalelo = 0.22,
-  tPeligro = 0.9,
+  tPeligro = 0.35, largoAuto = 4.3,
   zonaMin = 0.35,
   maniobraMax = 7,
   minEstado = 0.6,
@@ -57,14 +57,14 @@ function M.decidir(s, p, m, c, iCurva, dt)
 
   local o = { lat = 0, freno = 1, gas = 1, cautela = 1, motivo = '' }
   local choque = s.cierreDel > 2 and s.gapDel < k.gapSeguir and math.abs(s.latDel - s.lat) < 0.55
-    and s.distDel / s.cierreDel < k.tPeligro
+    and (s.distDel - k.largoAuto) / s.cierreDel < k.tPeligro
 
-  if choque and m.estado ~= 'ATACAR' then
-    pasar(m, 'EVITAR')
-  elseif (s.ocupadoIzq or s.ocupadoDer) and m.estado ~= 'LARGADA' then
-    if m.estado ~= 'ATACAR' then pasar(m, 'PARALELO') end
-  elseif s.tCarrera < k.tLargada then
+  if s.tCarrera < k.tLargada and not choque then
     pasar(m, 'LARGADA')
+  elseif choque and m.estado ~= 'ATACAR' then
+    pasar(m, 'EVITAR')
+  elseif s.ocupadoIzq or s.ocupadoDer then
+    if m.estado ~= 'ATACAR' then pasar(m, 'PARALELO') end
   elseif s.banderaAzul then
     pasar(m, 'CEDER')
   end
@@ -109,12 +109,12 @@ function M.decidir(s, p, m, c, iCurva, dt)
     local l = s.latDel >= s.lat and -1 or 1
     if not libre(s, l) then l = -l end
     o.lat = libre(s, l) and lim(s.lat + 0.5 * l, -0.85, 0.85) or s.lat
-    o.freno, o.gas, o.cautela = 0.85, 0.55, 2
+    o.freno, o.gas, o.cautela = 0.90, 0.75, 1.5
   elseif e == 'PARALELO' then
     o.lat = s.ocupadoIzq and s.ocupadoDer and s.lat or s.ocupadoIzq and 0.6 or -0.6
     o.freno, o.cautela = 0.95, 0.6
   elseif e == 'LARGADA' then
-    o.lat, o.freno, o.cautela = s.carrilLargada, 0.90, 1.4
+    o.lat, o.freno, o.cautela = s.carrilLargada, 0.95, 1
   elseif e == 'CEDER' then
     o.lat, o.gas = -0.7 * interior(c), 0.8
     if not libre(s, -interior(c)) then o.lat = s.lat end

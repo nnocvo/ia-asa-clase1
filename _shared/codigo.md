@@ -7,11 +7,11 @@ Ningún archivo propio lleva comentarios ni docstrings. Se acumulan, envejecen y
 - Posición en la vuelta: 0 a 1. Lateral: -1 borde izquierdo, 0 línea, +1 borde derecho.
 - `gap` en segundos; `cierre` en m/s, positivo si se acercan; `dist` en metros.
 - `tecnica.lua`: izquierda positiva, ángulos en radianes, aceleración en g. `volante` es el ángulo total de las ruedas.
-- `ritmo.lua`: deslizamiento en grados del eje delantero.
-- Tramo Cn: desde el fin de la curva anterior hasta el fin de Cn. En el informe: `tiempo/punta/mínima/salida`, en s y km/h.
+- `ritmo.lua`: velocidades en m/s, tiempos en s, deslizamiento en grados del eje delantero. En `datos/ritmos.lua`, `vMin` va en km/h.
+- Tramo Cn: desde el fin de la curva anterior hasta el fin de Cn. En el informe: `tiempo/punta/mínima/salida/deslizamiento`, en s, km/h y grados.
 
 ## Datos
-- `curvas.lua`: `zona` es la calidad para adelantar, `salida` la importancia de salir bien, `exterior` si se puede pasar por fuera.
+- `curvas.lua`: `zona` es la calidad para adelantar, `salida` la importancia de salir bien, `exterior` si se puede pasar por fuera, `enlaza` si comparte ritmo con la siguiente.
 - `pilotos.lua`: valores de 0 a 1; se asignan por orden de auto.
 
 ## Capas

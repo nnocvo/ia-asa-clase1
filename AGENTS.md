@@ -29,5 +29,5 @@ Prioridad del dueño: competitivo primero, realista después. Todo libre, sin mo
 
 ## La regla
 
-Nada pasa a la etapa siguiente sin aprobar la revisión de la anterior. Carga solo lo que pide el contrato de la etapa.
+Nada pasa a la etapa siguiente sin aprobar la revisión de la anterior. Única excepción: una versión de prueba se publica en `04` antes de probarla en `03`. Carga solo lo que pide el contrato de la etapa.
 El código va sin comentarios: ver [codigo](_shared/codigo.md).

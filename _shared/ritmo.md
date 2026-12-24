@@ -2,27 +2,36 @@
 
 ## Metas, en orden
 
-| Paso | Se logra cuando | Hoy (v0.1.0) |
-|---|---|---|
-| 1. Terminar | todos los autos completan 10 vueltas sin quedar detenidos | 3 de 7 rivales no completaron dos vueltas |
-| 2. Alcanzar | mejor IA a menos de 2 s del jugador, mismo auto | +6,92 s |
-| 3. Pelear | mejor IA a menos de 0,5 s y todos dentro de 2 s | mejor a peor: 2,1 s |
-| 4. Referencia | con el auto de la categoría, cerca del tiempo real de [autos.md](autos.md) | falta el auto |
+| Paso | Se logra cuando | v0.1.0 | v0.2.0 |
+|---|---|---|---|
+| 1. Terminar | todos completan 10 vueltas sin quedar detenidos | no | **sí, los 7** |
+| 2. Alcanzar | mejor IA a menos de 2 s del jugador, mismo auto | +6,92 s | +3,58 s |
+| 3. Pelear | mejor IA a menos de 0,5 s y todos dentro de 2 s | - | entre ellos: 1,58 s |
+| 4. Referencia | cerca del tiempo real de [autos.md](autos.md) | - | mejor IA a 4,4 s |
 
 No se pasa al paso siguiente sin cumplir el anterior.
 
+## Cómo aprende
+
+- En cada curva sube el agarre que la IA cree tener y mira el **resultado**: tiempo del tramo y velocidad de salida.
+- Si mejora, sigue. Si empeora dos veces, vuelve al mejor valor y no pasa de ahí. Si se sale, baja.
+- La velocidad mínima del jugador con el mismo auto marca cuánto falta y agranda el paso.
+- Si pasa a menos del 72 % de esa velocidad es que llegó pasada: frena antes, no baja el agarre.
+- C5 y C6 comparten valor (`enlaza`): la frenada de C6 empieza dentro de C5.
+- Solo cuenta con pista libre. Se comparte entre autos iguales y queda guardado.
+- No se regala agarre, potencia ni peso.
+
+El deslizamiento se registra pero ya no decide: con el Corsa superaba el umbral mucho antes del límite real.
+
 ## Parámetros
 
-| Parámetro | Dónde | Efecto | Partida |
-|---|---|---|---|
-| Nivel de IA | la app | fuerza de la IA del juego; la app la fija al 100 % y la restaura al apagar | 1 |
-| `agarre` por curva | se aprende | cuánto agarre cree tener; más alto pasa más rápido | 1,00 |
-| `freno` por curva | se aprende | cuánto confía en el freno; más alto frena más tarde | 0,95 |
-| `deslizBajo` / `deslizAlto` | `nucleo/ritmo.lua` | grados del eje delantero que se buscan | 6,5 / 9,0 |
-| `ritmo` | `datos/pilotos.lua` | separa rápidos de lentos, unas décimas por vuelta | 0,94 a 1,00 |
-| Cautela | `nucleo/decision.lua` | distancia con el auto de adelante | según estado |
+| Parámetro | Dónde | Efecto |
+|---|---|---|
+| `agarre`, `freno`, `vMin` por curva y auto | `datos/ritmos.lua` | punto de partida y velocidad mínima de referencia, en km/h |
+| `pasoMin`, `pasoMax`, `pasoLibre` | `nucleo/ritmo.lua` | cuánto sube por pasada |
+| `tolerancia`, `fallasParaVolver` | `nucleo/ritmo.lua` | cuándo decide que empeoró |
+| `muyLento` | `nucleo/ritmo.lua` | cuándo decide que llegó pasada |
+| `ritmo` | `datos/pilotos.lua` | separa rápidos de lentos, unas décimas |
+| `tPeligro` | `nucleo/decision.lua` | qué tan pronto levanta por el auto de adelante |
 
-## Reglas
-- No se regala agarre, potencia ni peso: la IA corre con el mismo auto que el jugador.
-- Solo se aprende con pista libre; con tráfico la lentitud es del otro.
-- Lo aprendido es por modelo de auto y queda guardado. Con auto o línea nuevos, pulsar "Olvidar el ritmo aprendido".
+En el informe: `ritmo` muestra por curva agarre actual / mejor / techo / freno. `conducta` muestra el porcentaje de tiempo en cada estado y el resultado de cada curva.
