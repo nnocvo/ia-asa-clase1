@@ -11,6 +11,7 @@ M.cfg = {
   gananciaDesliz = 1.5, gananciaGuinada = 0.18,
   correccionMax = math.rad(22),
   gasTraccion = 0.40,
+  pieGas = 0.50, pieFreno = 0.04, pieEntra = 8, pieMax = 1.2,
 }
 
 local function lim(x, a, b) return x < a and a or x > b and b or x end
@@ -55,6 +56,18 @@ function M.calcular(e, p, m, dt)
     end
   end
   return o
+end
+
+function M.pieIzquierdo(e, m, dt)
+  local k = M.cfg
+  if m.curva ~= e.curva then m.curva, m.activo, m.hecho, m.t = e.curva, false, false, 0 end
+  if not m.activo and not m.hecho and e.enCurva and e.v > 8 and e.freno < 0.05 and e.gas < k.pieGas and e.desliz > k.pieEntra then
+    m.activo, m.t = true, 0
+  end
+  if not m.activo then return nil end
+  m.t = m.t + dt
+  if m.t > k.pieMax or not e.enCurva then m.activo, m.hecho = false, true; return nil end
+  return { gas = k.pieGas, freno = k.pieFreno }
 end
 
 return M

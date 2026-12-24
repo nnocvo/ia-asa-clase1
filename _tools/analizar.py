@@ -36,6 +36,26 @@ if tramos[True] and tramos[False]:
         o.append(f"| C{n} | {d:+.2f} | {x[2]:.0f} / {y[2]:.0f} | {x[1]:.0f} / {y[1]:.0f} | {x[3]:.0f} / {y[3]:.0f} | {x[4]:.0f} / {y[4]:.0f} | {causa} |")
 else:
     o += ["", "Sin datos por curva: hacen falta al menos 2 vueltas seguidas de la IA y del jugador con la versión 0.2.0 o posterior."]
+trazas = {}
+for q, tt, i, puntos in re.findall(r"traza quien=(\S+) auto=\d+ t=([\d.]+) (\d+) (\S+)", txt):
+    if q not in trazas or trazas[q][0] != tt:
+        trazas[q] = (tt, {})
+    for k, d in enumerate(puntos.split(";")):
+        if d != "-":
+            trazas[q][1][int(i) + k] = tuple(map(float, d.split(",")))
+if trazas:
+    curvas = [(n, float(a), float(b)) for n, a, b in re.findall(r"nombre = '(C\d)'.*?frenada = ([\d.]+).*? fin = ([\d.]+)", (raiz / "src/app/IA_ASA_Clase1/datos/curvas.lua").read_text(encoding="utf-8"))]
+    o += ["", "## Pedales en cada curva (mejor vuelta)", "", "| Curva | Quién | Los dos pedales | Freno con gas | Solo gas | Solo freno | Ninguno |", "|---|---|---|---|---|---|---|"]
+    for n, a, b in curvas:
+        for q, (tt, d) in sorted(trazas.items(), reverse=True):
+            z = [d[i] for i in range(int(a * 400) + 1, int(b * 400) + 2) if i in d]
+            if z:
+                dos = [x for x in z if x[3] > 5 and x[4] > 1]
+                pct = lambda f: f"{100 * sum(map(f, z)) / len(z):.0f} %"
+                o.append(f"| {n} | {q} | {pct(lambda x: x[3] > 5 and x[4] > 1)} | {statistics.mean(x[4] for x in dos) if dos else 0:.0f} % | {pct(lambda x: x[3] > 5 and x[4] <= 1)} | {pct(lambda x: x[3] <= 5 and x[4] > 1)} | {pct(lambda x: x[3] <= 5 and x[4] <= 1)} |")
+    o += ["", "## Velocidad en la recta principal (km/h, gas %)", "", "| Posición | " + " | ".join(sorted(trazas, reverse=True)) + " |", "|---|" + "---|" * len(trazas)]
+    for i in list(range(365, 401, 5)) + list(range(1, 41, 5)):
+        o.append(f"| {(i - 1) / 400:.3f} | " + " | ".join(f"{d[i][2]:.0f} ({d[i][3]:.0f})" if i in d else "-" for q, (tt, d) in sorted(trazas.items(), reverse=True)) + " |")
 for t, pat in (("Conducta (% del tiempo en cada estado | resultado de cada curva)", r"conducta auto=.*"), ("Ritmo aprendido", r"ritmo modelo=.*"), ("Autos detenidos", r"detenido auto=.*"), ("Avisos", r"(?:Campo no disponible|physics\.\w+ falló|No se pu\S+|Técnica avanzada apagada).*")):
     l = re.findall(pat, txt)
     if l:

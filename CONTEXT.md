@@ -5,9 +5,9 @@ La unidad que se repite es una mejora: se ajustan datos, se cambia la decisión,
 | Etapa | Trabajo | Estado |
 |---|---|---|
 | `01_datos` | pista, línea y autos | pista medida; auto de referencia definido, mod `chevrolet_corsa` en uso |
-| `02_decision` | árbol y técnicas de conducción | versión 0.3, ver su `check.md` |
-| `03_prueba-en-juego` | instalar, correr, anotar | v0.2.0 probada: IA a 3,58 s; falta probar la v0.3.0 |
-| `04_release` | publicar con changelog corto y completo | v0.3.0, ver [releases](https://github.com/nnocvo/ia-asa-clase1/releases) |
+| `02_decision` | árbol y técnicas de conducción | versión 0.4, ver su `check.md` |
+| `03_prueba-en-juego` | instalar, correr, anotar | v0.3.0 probada: IA a 3,27 s y 3 abandonos; falta probar la v0.4.0 |
+| `04_release` | publicar con changelog corto y completo | v0.4.0, ver [releases](https://github.com/nnocvo/ia-asa-clase1/releases) |
 
 Estable: `_shared/`. Nuevo en cada vuelta del ciclo: `output/` de cada etapa.
 

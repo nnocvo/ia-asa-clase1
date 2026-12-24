@@ -1,4 +1,4 @@
-local M, curvas, pilotos, sim, ritmo, tel, tecnica = ...
+local M, curvas, pilotos, sim, ritmo, tel, tecnica, fabrica = ...
 local n = 0
 local function base(x)
   local s = { gapDel = 99, gapTras = 99, cierreDel = 0, cierreTras = 0, latDel = 0, latTras = 0, lat = 0, distDel = 999, idDel = -1,
@@ -83,48 +83,66 @@ for i = 1, 600 do
 end
 assert(tt > .5 and tt < 1, 'trail pegado: ' .. tt); n = n + 1
 
-local real = { 1.55, 1.42, 1.45, 1.30, 1.38, 1.38, 1.40, 1.60 }
-local salidas, tarde, vueltasNec, usoFinal = 0, 0, nil, 0
-for _, conRef in ipairs{ true, false } do
-  local semilla = {}
-  for i = 1, 8 do semilla[i] = { agarre = 1.05, freno = 1.05, vMin = conRef and 60 * real[i] ^ .5 or nil } end
-  local esc = ritmo.nuevaEscuela(curvas, semilla)
-  local nec
-  for vuelta = 1, 60 do
-    local suma, cuenta = 0, 0
+local fab = fabrica.chevrolet_corsa
+assert(#fab == #curvas, 'falta ritmo de fábrica'); n = n + 1
+local function correr(optimo, base, vueltas)
+  local esc, primera, ultima = ritmo.nuevaEscuela(curvas, base), nil, nil
+  for v = 1, vueltas do
+    local pierde = 0
     for i = 1, 8 do
       if not curvas[i].enlaza then
-        for auto = 1, 3 do
-          local p = ritmo.nuevaPasada(esc[i])
-          local uso = p.agarre / real[i]
-          local v = 60 / 3.6 * math.min(p.agarre, real[i]) ^ .5 * (uso > 1 and 1 - 1.5 * (uso - 1) or 1) * (1 + (math.random() - .5) * .02)
-          for _ = 1, 20 do ritmo.muestra(p, { v = v, desliz = 5, freno = .7, fuera = uso > 1.10, libre = true }, 50 / v / 20) end
-          if uso > 1.10 then salidas = salidas + 1; if vuelta > 25 then tarde = tarde + 1 end end
-          ritmo.cerrar(esc[i], p)
+        for auto = 1, 2 do
+          local d = esc[i].agarre - optimo[i]
+          local p = ritmo.nuevaPasada(esc[i].agarre)
+          ritmo.muestra(p, 10 + 12 * d * d + (math.random() - .5) * .10, true, d > .16)
+          pierde = pierde + 12 * d * d / 2
+          ritmo.cerrar(esc[i], p, true)
         end
-        suma, cuenta = suma + math.min(esc[i].agarre / real[i], 1), cuenta + 1
       end
     end
-    if not nec and suma / cuenta > .95 then nec = vuelta end
+    primera, ultima = primera or pierde, pierde
   end
-  for i = 1, 8 do
-    local u = esc[i].agarre / real[i]
-    if not curvas[i].enlaza then assert(u > .90 and u < 1.09, 'ritmo mal en C' .. i .. ': ' .. u) end
-  end
-  if conRef then vueltasNec = nec end
-  assert(nec and nec <= (conRef and 5 or 15), 'ritmo lento: ' .. tostring(nec))
-  local copia = ritmo.cargar(ritmo.guardar(esc), curvas, semilla)
-  assert(ritmo.guardar(copia) == ritmo.guardar(esc)); n = n + 1
+  return primera, ultima, esc
 end
-assert(tarde == 0, 'sigue saliéndose: ' .. tarde); n = n + 1
-tec = tec .. string.format('\nRitmo: llega al 95 %% del agarre real en %d vueltas con referencia; %d salidas de pista al buscar el límite y ninguna después de la vuelta 25', vueltasNec, salidas)
-local e1 = ritmo.nuevaEscuela(curvas)
-local pt = ritmo.nuevaPasada(e1[1]); for _ = 1, 9 do ritmo.muestra(pt, { v = 20, desliz = 1, freno = 0, fuera = false, libre = false }, .1) end
-ritmo.cerrar(e1[1], pt); assert(e1[1].agarre == 1.05, 'no debe aprender con tráfico'); n = n + 1
-local lento = ritmo.nuevaEscuela(curvas, { { agarre = 1, freno = 1.1, vMin = 100 } })
-local pl = ritmo.nuevaPasada(lento[1]); for _ = 1, 9 do ritmo.muestra(pl, { v = 12, desliz = 20, freno = .9, fuera = false, libre = true }, .1) end
-assert(ritmo.cerrar(lento[1], pl) == 'pasado' and lento[1].freno < 1.1 and lento[1].agarre == 1, 'si llega pasado debe frenar antes'); n = n + 1
-assert(ritmo.grupo(curvas, 5) == 6 and ritmo.grupo(curvas, 6) == 6); n = n + 1
+local opt, opt2 = {}, {}
+for i = 1, 8 do opt[i], opt2[i] = fab[i].agarre + (i % 2 == 0 and .05 or -.05), 1.10 + .03 * i end
+local ini, fin, escF = correr(opt, fab, 60)
+assert(ini < .3, 'de fábrica debe partir cerca del óptimo: ' .. ini); n = n + 1
+assert(fin <= ini + .02, 'aprender no puede empeorar: ' .. ini .. ' a ' .. fin); n = n + 1
+for i, z in ipairs(escF) do assert(math.abs(z.agarre - fab[i].agarre) <= .0801, 'se alejó de fábrica en C' .. i) end; n = n + 1
+local ini2, fin2 = correr(opt2, nil, 150)
+assert(fin2 < ini2 * .35, 'auto desconocido no aprende: ' .. ini2 .. ' a ' .. fin2); n = n + 1
+local copia = ritmo.cargar(ritmo.guardar(escF), curvas, fab)
+for i in ipairs(copia) do assert(math.abs(copia[i].agarre - (escF[i].mejorAgarre or escF[i].agarre)) < .002) end; n = n + 1
+local z1 = ritmo.nuevaEscuela(curvas, fab)[6]
+local antes = z1.agarre
+local pf = ritmo.nuevaPasada(antes); ritmo.muestra(pf, 9, true, true)
+assert(ritmo.cerrar(z1, pf, true) == 'fuera' and z1.agarre < antes and z1.techo < antes, 'tras salirse debe bajar'); n = n + 1
+local pt = ritmo.nuevaPasada(z1.agarre); ritmo.muestra(pt, 5, false, false)
+assert(ritmo.cerrar(z1, pt, true) == 'trafico'); n = n + 1
+assert(ritmo.zonaDeNota(curvas, .02) == 8 and ritmo.zonaDeNota(curvas, .15) == 1 and ritmo.zonaDeNota(curvas, .805) == 6
+  and ritmo.zonaDeNota(curvas, .86) == 6 and ritmo.zonaDeNota(curvas, .99) == 8, 'la nota debe llegar hasta la frenada siguiente'); n = n + 1
+tec = tec .. string.format('\nRitmo de fábrica: parte a %.2f s por vuelta del óptimo simulado y no se aleja; auto desconocido: de %.2f a %.2f s', ini, ini2, fin2)
+
+local mp, tp = {}, 0
+for i = 1, 300 do
+  local x = tecnica.pieIzquierdo({ curva = 4, enCurva = true, v = 15, freno = 0, gas = .1, desliz = 10 }, mp, 1 / 60)
+  if x then tp = tp + 1 / 60; assert(x.gas > x.freno * 5) end
+end
+assert(tp > 1 and tp < 1.3, 'pie izquierdo pegado: ' .. tp); n = n + 1
+assert(not tecnica.pieIzquierdo({ curva = 5, enCurva = true, v = 15, freno = .5, gas = 0, desliz = 10 }, mp, .1), 'no debe tocar una frenada'); n = n + 1
+
+local tz, vueltasTz = tel.nuevaTraza(400), 0
+for i = 0, 60 * 130 do
+  local pz = (i / 60 / 60) % 1
+  local x = tel.trazar(tz, pz, function() return { 100.5, -20.25, 88, .5, .04, -30 } end)
+  if x then
+    vueltasTz = vueltasTz + 1
+    local ls = tel.lineas(x, 400, 20)
+    assert(#ls == 20 and ls[1]:find('^1 100.5,') and #ls[1] < 1000, 'traza mal escrita')
+  end
+end
+assert(vueltasTz == 2, 'trazas: ' .. vueltasTz); n = n + 1
 
 local tm, pos, tot, listas = tel.nueva(), .97, 0, 0
 for i = 1, 60 * 200 do

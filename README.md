@@ -11,7 +11,7 @@ IA competitiva para Assetto Corsa en el Autódromo San Antonio (`asa26`), pensad
 - Adelanta donde conviene: evalúa la zona, la velocidad y el riesgo antes de lanzarse.
 - Defiende con un solo movimiento y deja espacio cuando van en paralelo.
 - Usa rebufo, frenada tardía, paso por fuera y cruce a la salida.
-- Aprende el ritmo de cada curva sin recibir agarre ni potencia extra.
+- Compite desde la largada, con el ritmo de cada curva ya calibrado y sin recibir agarre ni potencia extra.
 - Seis personalidades, con errores bajo presión.
 - Experimental: trail braking y contravolante.
 
@@ -42,11 +42,10 @@ ALLOW_APPS=1
 
 ## Uso
 
-1. Crea una carrera sin conexión en `asa26` con rivales de IA.
-2. En la pista, abre la app **IA ASA Clase 1** desde la barra lateral.
-3. Marca **IA activa**. La ventana muestra qué está haciendo cada piloto.
-4. Corre al menos 10 vueltas la primera vez: la IA aprende el ritmo de cada curva y lo recuerda para la próxima carrera.
-5. Opcional: marca **Trail braking y contravolante (experimental)**.
+1. Crea una carrera sin conexión en `asa26` con rivales de IA. La app ya viene activa: compiten desde la largada.
+2. Para ver qué hace cada piloto, abre **IA ASA Clase 1** desde la barra lateral.
+3. El ritmo de fábrica es para `chevrolet_corsa`. Con otro auto parten más tranquilos y aprenden en carrera.
+4. Opcional y experimental: **Pie izquierdo**, **Trail braking y contravolante** y **Ensayos de dirección**.
 
 ## Problemas frecuentes
 

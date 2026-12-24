@@ -22,7 +22,8 @@ try:
     tecnica = cargar(app / "nucleo/tecnica.lua")
     sim = simulador(tecnica, pilotos)
     txt = "pass\n\n" + f(cargar(app / "nucleo/decision.lua"), cargar(app / "datos/curvas.lua"), pilotos, sim,
-                       cargar(app / "nucleo/ritmo.lua"), cargar(app / "nucleo/telemetria.lua"), tecnica)
+                       cargar(app / "nucleo/ritmo.lua"), cargar(app / "nucleo/telemetria.lua"), tecnica,
+                       cargar(app / "datos/ritmos.lua"))
 except Exception as e:
     txt = f"fail: {e}"
 salida.write_text(txt + "\n", encoding="utf-8")

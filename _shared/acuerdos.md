@@ -14,6 +14,8 @@
 - Todo release lleva changelog corto y completo, pedido por el dueño. `_tools/empaquetar.py` lo exige y GitHub no publica sin ellos. Pasos en `stages/04_release/`.
 - Primero release, después prueba: quien prueba es el hermano del dueño, en otro PC, y descarga cada versión desde GitHub. Las versiones sin probar salen como prerelease.
 - Código sin comentarios, pedido por el dueño. Reglas en `_shared/codigo.md`; las pruebas lo exigen.
+- La IA debe ser un reto desde la largada, pedido por el dueño: lo aprendido en las pruebas se incorpora de fábrica en cada versión. Pasos en `_shared/ritmo.md`.
+- La app viene activa por defecto y solo funciona en `asa26`.
 
 ## Abierto
 - Mod de auto: usar uno existente o adaptar un Corsa a 8V de serie, con permiso de su autor

@@ -2,6 +2,43 @@
 
 Cada versión lleva un resumen corto y la lista completa. Cómo se escribe: [04_release](stages/04_release/CONTEXT.md).
 
+## 0.4.0 - 2026-12-24
+
+### Resumen
+
+- La IA compite desde la largada: el ritmo de cada curva viene calibrado de fábrica
+- Menos golpes en C6 y despistes en C2
+- Mejor salida de C4 y C8, donde entraba demasiado rápido
+- Nuevo y experimental: pie izquierdo, freno y gas a la vez en plena curva
+- Versión de prueba: falta confirmar estos cambios en el juego
+
+### Completo
+
+#### Nuevo
+- Ritmo de fábrica por curva para `chevrolet_corsa`, calculado con las pasadas de la IA en dos carreras
+- Pie izquierdo experimental, con casilla propia
+- Ensayos de dirección en los autos 5 y 6, para comparar ajustes en una misma carrera
+- El informe graba la mejor vuelta del jugador y de la IA: trazada, velocidad, gas, freno y volante
+- El análisis compara pedales por curva y velocidad en la recta principal
+
+#### Cambiado
+- La app viene activa por defecto y solo funciona en `asa26`
+- Cada curva se califica hasta la frenada siguiente, para aprender a salir bien
+- El aprendizaje solo afina cerca del valor de fábrica
+- C4, C3 y C8 van con menos ritmo de entrada
+- Ya no usa la velocidad del jugador como referencia: llevaba a entrar demasiado rápido
+- "Olvidar el ritmo aprendido" ahora es "Volver al ritmo de fábrica"
+
+#### Corregido
+- En C6 el ritmo subía hasta provocar golpes: 3 abandonos en la última prueba
+- Los autos detenidos en boxes o fuera de pista ya no cuentan como rivales al lado
+- Tras un golpe o despiste, el auto va un minuto con más cuidado
+
+#### Problemas conocidos
+- En la prueba de la v0.3.0, la mejor IA quedó a 3,27 s del jugador y 3 de 7 abandonaron
+- La recta principal todavía esconde más de 1 s: esta versión la mide para explicarlo
+- Pie izquierdo, ensayos, trail braking y contravolante son experimentales y vienen apagados
+
 ## 0.3.0 - 2026-12-24
 
 ### Resumen
