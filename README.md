@@ -63,7 +63,7 @@ Haz doble clic en `DESINSTALAR.bat`: restaura la pista y borra la app. Si instal
 
 Empieza por [AGENTS.md](AGENTS.md). Pruebas sin abrir el juego: `pip install lupa` y `python _tools/probar.py`. Prueba del instalador: `_tools/probar_instalador.ps1`.
 
-Para publicar una versión: actualiza `manifest.ini` y [CHANGELOG.md](CHANGELOG.md), y sube una etiqueta como `v0.1.0`. GitHub corre las pruebas y crea el release.
+Publicar una versión: [stages/04_release](stages/04_release/CONTEXT.md).
 
 ## Créditos
 

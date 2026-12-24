@@ -1,4 +1,4 @@
-# Ciclo de trabajo - medir, decidir, probar
+# Ciclo de trabajo - medir, decidir, probar, publicar
 
 La unidad que se repite es una mejora: se ajustan datos, se cambia la decisión, se prueba en pista.
 
@@ -7,6 +7,7 @@ La unidad que se repite es una mejora: se ajustan datos, se cambia la decisión,
 | `01_datos` | pista, línea y autos | pista medida; auto de referencia definido, falta elegir el mod |
 | `02_decision` | árbol y técnicas de conducción | versión 0.1, ver su `check.md` |
 | `03_prueba-en-juego` | instalar, correr, anotar | sin empezar |
+| `04_release` | publicar con changelog corto y completo | v0.1.0 lista para publicar |
 
 Estable: `_shared/`. Nuevo en cada vuelta del ciclo: `output/` de cada etapa.
 

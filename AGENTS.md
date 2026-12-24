@@ -14,6 +14,7 @@ Prioridad del dueño: competitivo primero, realista después. Todo libre, sin mo
 | `README.md` | portada de GitHub e instalación, para quien usa el mod |
 | `INSTALAR.bat`, `TRAER-INFORME.bat`, `DESINSTALAR.bat` | instalar en el juego, recoger resultados, deshacer |
 | `CHANGELOG.md`, `.github/` | notas de versión y publicación automática |
+| `_templates/` | plantillas: se copian, no se parte de cero |
 | `_tools/` | scripts: probar, empaquetar, revisar enlaces |
 
 ## A dónde ir
@@ -23,6 +24,7 @@ Prioridad del dueño: competitivo primero, realista después. Todo libre, sin mo
 | cambian la pista, la línea o los autos | [01_datos](stages/01_datos/CONTEXT.md) | su revisión |
 | hay que cambiar cómo piensa la IA | [02_decision](stages/02_decision/CONTEXT.md) | `check.md` dice pass |
 | hay que probar o ajustar en el juego | [03_prueba-en-juego](stages/03_prueba-en-juego/CONTEXT.md) | el dueño aprueba |
+| hay que publicar una versión | [04_release](stages/04_release/CONTEXT.md) | release con changelog corto y completo |
 | preguntan por el estado o lo que sigue | [CONTEXT.md](CONTEXT.md) | informar |
 
 ## La regla

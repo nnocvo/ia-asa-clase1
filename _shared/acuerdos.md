@@ -11,6 +11,8 @@
 
 - Licencia: GPL-3.0, elegida por el dueño el 24-12-2026.
 - Los releases los publica GitHub Actions al subir una etiqueta `v*`, como prerelease hasta validar en el juego.
+- Todo release lleva changelog corto y completo, pedido por el dueño. `_tools/empaquetar.py` lo exige y GitHub no publica sin ellos. Pasos en `stages/04_release/`.
+- La v0.1.0 se publica antes de probar en el juego, por decisión del dueño, como prerelease.
 
 ## Abierto
 - Mod de auto: usar uno existente o adaptar un Corsa a 8V de serie, con permiso de su autor
