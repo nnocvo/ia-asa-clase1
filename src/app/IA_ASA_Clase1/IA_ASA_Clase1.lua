@@ -434,15 +434,18 @@ function script.update(dt)
       local s = situacion(yo, todos, c, sim, t)
       s.carrilLargada = math.max(-0.7, math.min(0.7, a.carril))
       local o = cerebro.decidir(s, a.p, a.mem, c, ic, paso)
-      respeto.aplicar(o, { lat = yo.latM, v = yo.v, pos = yo.pos, perfil = yo.perfil }, s.vecinos, yo.lados, curvas, a.plan)
+      respeto.aplicar(o, { lat = yo.latM, v = yo.v, pos = yo.pos, perfil = yo.perfil, largada = t < cerebro.cfg.tLargada }, s.vecinos, yo.lados, curvas, a.plan)
       a.enCurva = s.enCurva
+      if o.libera and not a.trabado then ac.log(string.format('[IA ASA] suelta auto=%d pos=%.3f', yo.i, yo.pos)) end
+      a.trabado = o.libera
+      if o.libera then a.lat = yo.lat end
       if o.respeta then a.respetos = (a.respetos or 0) + paso end
       local maxPaso = 0.9 * paso
       a.lat = a.lat + math.max(-maxPaso, math.min(maxPaso, o.lat - a.lat))
       a.o, a.gap = o, s.gapDel
       a.modoPropio = avanzada and a.modo and a.modo ~= 'BASE'
       aprender(a, yo, s, ic, paso)
-      fis('setAISplineOffset', yo.i, a.lat, true)
+      fis('setAISplineOffset', yo.i, o.libera and 0 or a.lat, not o.libera)
       fis('setAICaution', yo.i, o.cautela)
       ensayar(yo.i, a)
       local cuida = a.cuidado > 0 and 0.94 or 1

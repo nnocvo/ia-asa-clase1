@@ -2,6 +2,34 @@
 
 Cada versión lleva un resumen corto y la lista completa. Cómo se escribe: [04_release](stages/04_release/CONTEXT.md).
 
+## 0.5.1 - 2026-12-24
+
+### Resumen
+
+- Corregido: tras un choque, los autos se quedaban trabados y terminaban retirados
+- Al pasar a otro auto deja más espacio al costado
+- Esquiva antes a un auto que quedó cruzado o muy lento
+- Versión de prueba: falta confirmarla en el juego
+
+### Completo
+
+#### Corregido
+- Con un auto parado adelante, la IA limitaba su gas a 15 % y le fijaba la línea, así que podía no volver a arrancar. En la prueba de la v0.5.0 quedaron detenidos 6 de 7
+- La predicción creía que el auto se mueve de lado más rápido de lo real, y por eso atacaba sin espacio en C3
+
+#### Nuevo
+- Bajo 22 km/h el auto queda en manos de la IA original del juego hasta volver a rodar; el informe lo registra
+- Las carreras simuladas incluyen trompos
+
+#### Cambiado
+- El ancho que cuenta como choque sube de 1,65 a 1,95 m, según los toques medidos en el juego
+- Un auto muy por debajo de su velocidad normal se trata como en problemas
+
+#### Problemas conocidos
+- El ritmo con pista libre no cambió: falta más de 1 s para alcanzar al jugador, sobre todo en C6
+- El freno de emergencia usa una función experimental de CSP
+- Pie izquierdo, ensayos, trail braking y contravolante son experimentales y vienen apagados
+
 ## 0.5.0 - 2026-12-24
 
 ### Resumen

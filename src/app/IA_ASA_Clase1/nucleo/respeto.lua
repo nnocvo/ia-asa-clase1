@@ -1,9 +1,9 @@
 local M = {}
 
 M.cfg = {
-  largo = 4.0, ancho = 1.65, margenLargo = 0.35, margenAncho = 0.25,
+  largo = 4.0, ancho = 1.95, margenLargo = 0.35, margenAncho = 0.25,
   paso = 0.12, pasos = 15, vista = 34, atras = 14, vistaCierre = 2.0,
-  velLateral = 3.6, borde = 0.9, medioAuto = 2.0, puerta = 2.2,
+  velLateral = 2.0, lento = 8, suelta = 6, retoma = 11, apuro = 0.65, borde = 0.9, medioAuto = 2.0, puerta = 2.2,
   frenaFuerte = 9, frena = 5,
   golpe = 90, cerca = 8, roce = 5, ajeno = 0.15, sostiene = 0.4,
   desvio = 0.5, cambio = 0.3, levantar = 0.5,
@@ -79,7 +79,7 @@ local function futuro(r, curvas)
   local ic = 1
   for q, c in ipairs(curvas) do if r.pos <= c.fin then ic = q; break end end
   local varia = M.varia(r.perfil, ic)
-  local detenido = v < 8
+  local detenido = v < k.lento or v < ref * k.apuro
   local xs, vs, ls = {}, {}, {}
   for n = 1, k.pasos do
     local t = n * k.paso
@@ -111,6 +111,13 @@ end
 
 function M.aplicar(o, yo, vecinos, lados, curvas, mem)
   local k = M.cfg
+  mem.libre = not yo.largada and (yo.v < k.suelta or mem.libre and yo.v < k.retoma) or false
+  o.frena, o.respeta, o.libera = 0, false, mem.libre
+  if mem.libre then
+    o.lat, o.gas, o.freno, o.cautela, mem.lat = 0, 1, 1, 1, nil
+    return o
+  end
+  if yo.largada and yo.v < k.suelta then return o end
   local quiere = M.metros(o.lat, lados)
   local rivales = {}
   for _, r in ipairs(vecinos) do
@@ -118,7 +125,6 @@ function M.aplicar(o, yo, vecinos, lados, curvas, mem)
       rivales[#rivales + 1] = futuro(r, curvas)
     end
   end
-  o.frena, o.respeta = 0, false
   if #rivales == 0 then mem.lat = nil; return o end
 
   local izq, der = -math.max(lados.izq - k.borde, 0), math.max(lados.der - k.borde, 0)
@@ -145,7 +151,8 @@ function M.aplicar(o, yo, vecinos, lados, curvas, mem)
       local mantiene = math.abs(la - yo.lat) < k.sostiene
       local golpeado = {}
       for n = 1, k.pasos do
-        lat = lat + lim(la - lat, -k.velLateral * k.paso, k.velLateral * k.paso)
+        local mueve = k.velLateral * k.paso
+        lat = lat + lim(la - lat, -mueve, mueve)
         for q = 1, #rivales do
           if not golpeado[q] then
             local r = rivales[q]

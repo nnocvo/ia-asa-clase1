@@ -4,7 +4,7 @@ local Lg, lados = curvas.largo, { izq = 4, der = 4 }
 return function(modo, semilla, ritmoJugador, segundos)
   math.randomseed(semilla * 17)
   local cs = {}
-  local r = { roces = 0, rocesJugador = 0, golpes = 0, golpesJugador = 0, fuertesJugador = 0, pasan = 0, pasado = 0, pegado = 0, siguiendo = 0 }
+  local r = { roces = 0, rocesJugador = 0, golpes = 0, golpesJugador = 0, trompos = 0, trabados = 0, fuertesJugador = 0, pasan = 0, pasado = 0, pegado = 0, siguiendo = 0 }
   local humano = semilla % 3 * 2 + 1
   for i = 0, 7 do
     local h = i == humano
@@ -48,25 +48,29 @@ return function(modo, semilla, ritmoJugador, segundos)
               if d > -30 and d < 60 then
                 vecinos[#vecinos + 1] = { d = d, lat = o.lat, v = o.v, a = o.a, vLat = o.vLat, pos = (o.x / Lg) % 1, perfil = o.perfil }
                 if math.abs(d) < 5 and math.abs(o.lat - c.lat) > 1.1 then if o.lat < c.lat then s.ocupadoIzq = true else s.ocupadoDer = true end end
-                if d > 0 and d < s.distDel then s.distDel, s.gapDel, s.idDel, s.cierreDel, s.latDel = d, math.max(d - 4, 0) / c.v, j, c.v - o.v, o.lat / 4 end
-                if d < 0 and math.max(-d - 4, 0) / o.v < s.gapTras then s.gapTras, s.cierreTras, s.latTras = math.max(-d - 4, 0) / o.v, o.v - c.v, o.lat / 4 end
+                if d > 0 and d < s.distDel then s.distDel, s.gapDel, s.idDel, s.cierreDel, s.latDel = d, math.max(d - 4, 0) / math.max(c.v, .1), j, c.v - o.v, o.lat / 4 end
+                if d < 0 and math.max(-d - 4, 0) / math.max(o.v, .1) < s.gapTras then s.gapTras, s.cierreTras, s.latTras = math.max(-d - 4, 0) / math.max(o.v, .1), o.v - c.v, o.lat / 4 end
               end
             end
           end
           s.enCurva = pos >= cu.frenada and pos <= cu.fin
-          s.tFrenada = s.enCurva and 0 or ((cu.frenada - pos) % 1) * Lg / c.v
+          s.tFrenada = s.enCurva and 0 or ((cu.frenada - pos) % 1) * Lg / math.max(c.v, .1)
           s.carrilLargada = i % 2 == 0 and -.25 or .25
           local o = M.decidir(s, c.p, c.mem, cu, ic, h * 2)
-          if modo then respeto.aplicar(o, { lat = c.lat, v = c.v, pos = pos, perfil = c.perfil }, vecinos, lados, curvas, c.rmem) end
+          if modo then respeto.aplicar(o, { lat = c.lat, v = c.v, pos = pos, perfil = c.perfil, largada = t < M.cfg.tLargada }, vecinos, lados, curvas, c.rmem) end
           c.plan = o
           if s.idDel == humano and s.gapDel < 1.5 then r.siguiendo = r.siguiendo + h * 2; if s.gapDel < .45 then r.pegado = r.pegado + h * 2 end end
         end
       end
       local o = c.plan
+      if t < (c.trompo or 0) then o = { lat = c.lat / 4, gas = 0, freno = 1, frena = 1 } end
       local a = c.v > tope and -9 or o.gas > .02 and math.min(75 / c.v, 4) * o.gas - .00044 * c.v ^ 2 or -1.8
+      if c.v < 3 and o.gas < .3 then a = -1.8 end
       if (o.frena or 0) > 0 then a = math.min(a, -4.5) end
-      c.nv = math.max(math.min(c.v + a * h, math.max(tope, c.v - 9 * h)), 5)
-      c.nl = math.max(-3.6, math.min(3.6, ((o.lat or c.lat / 4) * 4 - c.lat) / h))
+      c.nv = math.max(math.min(c.v + a * h, math.max(tope, c.v - 9 * h)), 0)
+      c.quieto = c.v < 2 and (c.quieto or 0) + h or 0
+      if c.quieto > 12 and not c.trabado then c.trabado = true; r.trabados = r.trabados + 1 end
+      c.nl = math.max(-2, math.min(2, ((o.lat or c.lat / 4) * 4 - c.lat) / h)) * math.min(c.v / 3, 1)
     end
     for i = 0, 7 do
       local c = cs[i]
@@ -78,21 +82,22 @@ return function(modo, semilla, ritmoJugador, segundos)
       local tr, de = cs[i], cs[j]
       if tr.x > de.x then tr, de = de, tr end
       local dx, dy = de.x - tr.x, de.lat - tr.lat
-      if dx < 3.9 and math.abs(dy) < 1.65 then
+      if dx < 3.9 and math.abs(dy) < 1.85 then
         local jugador, lado = tr.humano or de.humano, dx < 2.2
         if t - math.max(tr.tocado, de.tocado) > 2 then
           if lado then r.roces = r.roces + 1; if jugador then r.rocesJugador = r.rocesJugador + 1 end
           else
             r.golpes = r.golpes + 1
+            if tr.v - de.v > 3.5 then local x = math.random() < .5 and tr or de; x.trompo = t + 5; r.trompos = r.trompos + 1 end
             if jugador then r.golpesJugador = r.golpesJugador + 1 end
             if de.humano and tr.v - de.v > 1.4 then r.fuertesJugador = r.fuertesJugador + 1 end
           end
         end
         tr.tocado, de.tocado = t, t
         if lado then
-          local e = (1.66 - math.abs(dy)) / 2 * (dy >= 0 and 1 or -1)
+          local e = (1.86 - math.abs(dy)) / 2 * (dy >= 0 and 1 or -1)
           tr.lat, de.lat = tr.lat - e, de.lat + e
-        else tr.v = math.min(tr.v, de.v) - 1; tr.x = de.x - 3.95 end
+        else tr.v = math.max(math.min(tr.v, de.v) - 1, 0); tr.x = de.x - 3.95 end
       end
     end end
     for i = 0, 7 do

@@ -14,6 +14,13 @@ La meta es ganarle al jugador **limpio**, para que pueda aprender de cómo lo pa
 | Roce de costado | se acepta: cuesta poco |
 | Golpe por detrás | cuesta mucho, y más cuanto más fuerte |
 
+## Nunca quedar parado
+
+- Bajo 22 km/h la app suelta el auto: lo maneja la IA original del juego hasta que pasa 40 km/h. Excepción: los 9 s de la largada.
+- Un auto que va mucho más lento que su perfil se trata como en problemas: no se espera que acelere.
+
+Motivo: en la v0.5.0 los autos detenidos tenían el gas limitado y la línea fija. La simulación no sirve para validar un atasco, porque no tiene marcha atrás ni empujones: se confirma en el juego.
+
 ## Perfiles
 
 `datos/perfiles.lua` trae la velocidad en 200 puntos de la vuelta para la IA y para un jugador, medidas en la prueba de la v0.4.0. Se parte de ahí y se corrige en cada vuelta con lo que hace cada auto.

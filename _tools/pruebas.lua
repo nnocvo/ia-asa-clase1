@@ -135,7 +135,7 @@ local function filtra(o, yo, vecinos)
     r.v = r.v or respeto.velocidad(r.perfil, r.pos)
   end
   local p = perfilDe('ia')
-  return respeto.aplicar(x, { lat = yo.lat or 0, v = yo.v or respeto.velocidad(p, pos), pos = pos, perfil = p }, vecinos, lados, curvas, {})
+  return respeto.aplicar(x, { lat = yo.lat or 0, v = yo.v or respeto.velocidad(p, pos), pos = pos, perfil = p, largada = yo.largada }, vecinos, lados, curvas, {})
 end
 for _, v in ipairs{ {}, { { d = 50, lat = 0 } }, { { d = -20, lat = 0 } }, { { d = 25, lat = 0 } } } do
   local x = filtra({ lat = .3 }, {}, v)
@@ -163,16 +163,25 @@ local dif = 0
 for q = 1, 200 do dif = dif + math.abs(perfil.v[q] - real.v[q]) / 200 end
 assert(dif < .4, 'no aprende la frenada del rival: ' .. dif); n = n + 1
 
-local claves, libreS, conS = { 'golpes', 'golpesJugador', 'fuertesJugador', 'roces', 'pasan', 'media' }, {}, {}
+for _, d in ipairs{ 4.5, 6, 9 } do
+  local parado = filtra({ lat = -.9, gas = .75, freno = .9, cautela = 1.5 }, { v = .1, lat = -3.6 }, { { d = d, lat = -3.6, v = .1 } })
+  assert(parado.libera and parado.lat == 0 and parado.gas == 1 and parado.freno == 1 and parado.cautela == 1 and parado.frena == 0, 'casi parado debe quedar en manos del juego')
+end; n = n + 1
+local grilla = filtra({ lat = .25 }, { v = 0, lat = 1, largada = true }, { { d = 8, lat = 1, v = 0 } })
+assert(grilla.lat == .25 and grilla.gas == 1 and not grilla.libera, 'en la largada debe conservar su carril'); n = n + 1
+assert(not filtra({}, { v = 8.5 }, {}).libera, 'el paso por C6 no puede soltar el auto'); n = n + 1
+
+local claves, libreS, conS = { 'golpes', 'golpesJugador', 'fuertesJugador', 'trompos', 'trabados', 'roces', 'pasan', 'media' }, {}, {}
 for _, k in ipairs(claves) do libreS[k], conS[k] = 0, 0 end
 for _, ritmoJugador in ipairs{ .97, 1.0 } do for semilla = 1, 4 do
   local a, b = carrera(false, semilla, ritmoJugador, 600), carrera(true, semilla, ritmoJugador, 600)
   for _, k in ipairs(claves) do libreS[k], conS[k] = libreS[k] + a[k], conS[k] + b[k] end
 end end
 local cambio = 100 * (conS.media / libreS.media - 1)
-tec = tec .. string.format('\nConvivencia en 8 carreras simuladas: golpes de %d a %d, con el jugador de %d a %d, fuertes al jugador de %d a %d; roces %d; pasan al jugador %d veces antes y %d ahora; ritmo promedio de las IA %+.2f %%',
-  libreS.golpes, conS.golpes, libreS.golpesJugador, conS.golpesJugador, libreS.fuertesJugador, conS.fuertesJugador, conS.roces, libreS.pasan, conS.pasan, cambio)
+tec = tec .. string.format('\nConvivencia en 8 carreras simuladas: golpes de %d a %d, con el jugador de %d a %d, fuertes al jugador de %d a %d; trompos de %d a %d; roces %d; pasan al jugador %d veces antes y %d ahora; ritmo promedio de las IA %+.2f %%',
+  libreS.golpes, conS.golpes, libreS.golpesJugador, conS.golpesJugador, libreS.fuertesJugador, conS.fuertesJugador, libreS.trompos, conS.trompos, conS.roces, libreS.pasan, conS.pasan, cambio)
 assert(conS.golpes < libreS.golpes * .3 and conS.golpesJugador <= libreS.golpesJugador * .5, 'siguen chocando: ' .. tec); n = n + 1
+assert(conS.trabados == 0, 'quedaron autos trabados'); n = n + 1
 assert(conS.pasan >= libreS.pasan * .75, 'quedaron tímidas: ' .. tec); n = n + 1
 assert(cambio > -.3, 'la convivencia frena a las IA: ' .. tec); n = n + 1
 

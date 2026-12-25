@@ -84,7 +84,7 @@ if trazas:
     o += ["", "## Velocidad en la recta principal (km/h, gas %)", "", "| Posición | " + " | ".join(sorted(trazas, reverse=True)) + " |", "|---|" + "---|" * len(trazas)]
     for i in list(range(365, 401, 5)) + list(range(1, 41, 5)):
         o.append(f"| {(i - 1) / 400:.3f} | " + " | ".join(f"{d[i][2]:.0f} ({d[i][3]:.0f})" if i in d else "-" for q, (tt, d) in sorted(trazas.items(), reverse=True)) + " |")
-for t, pat in (("Conducta (% del tiempo en cada estado | resultado de cada curva)", r"conducta auto=.*"), ("Ritmo aprendido", r"ritmo modelo=.*"), ("Dónde frena el jugador: metros antes del vértice / cuánto varía", r"frenada auto=.*"), ("Autos detenidos", r"detenido auto=.*"), ("Avisos", r"(?:Campo no disponible|physics\.\w+ falló|No se pu\S+|Técnica avanzada apagada).*")):
+for t, pat in (("Conducta (% del tiempo en cada estado | resultado de cada curva)", r"conducta auto=.*"), ("Ritmo aprendido", r"ritmo modelo=.*"), ("Dónde frena el jugador: metros antes del vértice / cuánto varía", r"frenada auto=.*"), ("Autos detenidos", r"detenido auto=.*"), ("Autos que quedaron en manos del juego", r"suelta auto=.*"), ("Avisos", r"(?:Campo no disponible|physics\.\w+ falló|No se pu\S+|Técnica avanzada apagada).*")):
     l = re.findall(pat, txt)
     if l:
         o += ["", f"## {t}", ""] + [f"- {x.strip()}" for x in (l[-1:] if t.startswith("Dónde frena") else l[-3:] if t == "Ritmo aprendido" else l[-14:])]
