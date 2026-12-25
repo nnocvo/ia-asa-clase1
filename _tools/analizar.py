@@ -35,7 +35,7 @@ o += ["", f"## Semáforo contra la v{ref['version']}", "", "| Medida | Ahora | R
 for n, v, b, tol in filas:
     peor = v - b if tol else b - v
     o.append(f"| {n} | {v:.2f} | {b:.2f} | {'EMPEORÓ' if peor > (tol or 0) else 'mejoró' if peor < -(tol or 0) else 'se mantiene'} |" if tol else f"| {n} | {v} | {b} | {'EMPEORÓ' if peor > 0 else 'mejoró' if peor < 0 else 'se mantiene'} |")
-if "respeto=" in txt:
+if "respeto=" in txt or "registra toques" in txt:
     roces = [t for t in toques if t[11] == "roce"]
     golpes = [t for t in toques if t[11] != "roce"]
     fuertes = [t for t in golpes if t[2] == "si" and t[1] in jugadores and int(t[7]) - int(t[8]) > 5]

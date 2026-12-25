@@ -9,7 +9,7 @@ IA competitiva para Assetto Corsa en el Autódromo San Antonio (`asa26`), pensad
 ## Qué hace
 
 - Adelanta donde conviene: evalúa la zona, la velocidad y el riesgo antes de lanzarse.
-- Corre pegado sin sacarte: aprende dónde frenas, predice lo que viene y busca el costado cuando no cabe detrás. Mismas reglas para ti y para cada IA.
+- Mismas reglas para ti y para cada IA. Todavía puede chocarte: es lo que sigue en desarrollo.
 - Usa rebufo, frenada tardía, paso por fuera y cruce a la salida.
 - Compite desde la largada, con el ritmo de cada curva ya calibrado y sin recibir agarre ni potencia extra.
 - Seis personalidades, con errores bajo presión.

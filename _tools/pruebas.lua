@@ -1,4 +1,4 @@
-local M, curvas, pilotos, sim, ritmo, tel, tecnica, fabrica, respeto, perfiles, carrera = ...
+local M, curvas, pilotos, sim, ritmo, tel, tecnica, fabrica = ...
 local n = 0
 local function base(x)
   local s = { gapDel = 99, gapTras = 99, cierreDel = 0, cierreTras = 0, latDel = 0, latTras = 0, lat = 0, distDel = 999, idDel = -1,
@@ -25,7 +25,7 @@ es('rebufo', { gapDel = .5, distDel = 25, cierreDel = 1, idDel = 4, tFrenada = 6
 es('defensa', { gapTras = .4, cierreTras = 2, tFrenada = 2 }, mur, 3, 'DEFENDER')
 es('bandera azul', { banderaAzul = true }, caz, 3, 'CEDER')
 o = es('paralelo', { ocupadoIzq = true }, est, 7, 'PARALELO')
-assert(o.lat == 0, 'en paralelo debe mantener su carril'); n = n + 1
+assert(o.lat > 0, 'debe dejar espacio a la izquierda'); n = n + 1
 m.t = 1; o = M.decidir(base{ idDel = 9 }, caz, m, curvas[3], 3, .1)
 assert(o.estado == 'RITMO', 'tras pasar vuelve al ritmo'); n = n + 1
 
@@ -123,67 +123,6 @@ assert(ritmo.cerrar(z1, pt, true) == 'trafico'); n = n + 1
 assert(ritmo.zonaDeNota(curvas, .02) == 8 and ritmo.zonaDeNota(curvas, .15) == 1 and ritmo.zonaDeNota(curvas, .805) == 6
   and ritmo.zonaDeNota(curvas, .86) == 6 and ritmo.zonaDeNota(curvas, .99) == 8, 'la nota debe llegar hasta la frenada siguiente'); n = n + 1
 tec = tec .. string.format('\nRitmo de fábrica: parte a %.2f s por vuelta del óptimo simulado y no se aleja; auto desconocido: de %.2f a %.2f s', ini, ini2, fin2)
-
-local lados = { izq = 4, der = 4 }
-local function perfilDe(q) return respeto.nuevoPerfil(perfiles[q]) end
-local function filtra(o, yo, vecinos)
-  local x = { lat = 0, gas = 1, freno = 1, cautela = 1 }
-  for q, w in pairs(o or {}) do x[q] = w end
-  local pos = yo.pos or .45
-  for _, r in ipairs(vecinos) do
-    r.pos, r.perfil = (pos + r.d / curvas.largo) % 1, r.perfil or perfilDe('ia')
-    r.v = r.v or respeto.velocidad(r.perfil, r.pos)
-  end
-  local p = perfilDe('ia')
-  return respeto.aplicar(x, { lat = yo.lat or 0, v = yo.v or respeto.velocidad(p, pos), pos = pos, perfil = p, largada = yo.largada }, vecinos, lados, curvas, {})
-end
-for _, v in ipairs{ {}, { { d = 50, lat = 0 } }, { { d = -20, lat = 0 } }, { { d = 25, lat = 0 } } } do
-  local x = filtra({ lat = .3 }, {}, v)
-  assert(x.lat == .3 and x.gas == 1 and x.freno == 1 and x.cautela == 1 and x.frena == 0, 'con pista libre no puede cambiar el ritmo')
-end; n = n + 1
-local pegado = filtra({}, {}, { { d = 6, lat = 0 } })
-assert(pegado.gas == 1, 'en recta a la misma velocidad debe seguir pegado'); n = n + 1
-local encierro = filtra({}, { v = 38 }, { { d = 9, lat = 0, v = 26 }, { d = 6, lat = -2.4, v = 26 }, { d = 6, lat = 2.4, v = 26 } })
-assert(encierro.gas < 1, 'sin lugar por donde pasar debe levantar'); n = n + 1
-local abre = filtra({}, { v = 38 }, { { d = 14, lat = 0, v = 30 } })
-assert(math.abs(abre.lat) > .3, 'con lugar al costado debe buscar el adelantamiento'); n = n + 1
-local cierra = filtra({ lat = 0 }, { lat = -2 }, { { d = 0, lat = .2 } })
-assert(respeto.metros(cierra.lat, lados) < -1.2, 'no puede cerrarse sobre quien va al lado'); n = n + 1
-local cruce = filtra({ lat = 0 }, { lat = 2.4 }, { { d = -4.3, lat = 0, v = 38 } })
-assert(respeto.metros(cruce.lat, lados) > 1.5, 'tras pasar no puede cruzarse por delante'); n = n + 1
-local sigue = filtra({ lat = 0 }, {}, { { d = -6, lat = 0, v = 38 } })
-assert(sigue.lat == 0 and sigue.gas == 1, 'quien va adelante no tiene que apartarse'); n = n + 1
-
-local perfil, real = perfilDe('ia'), perfilDe('jugador')
-for v = 1, 6 do for q = 0, 1599 do
-  local pos = q / 1600
-  respeto.observar(perfil, curvas, pos, respeto.velocidad(real, pos), .5)
-end end
-local dif = 0
-for q = 1, 200 do dif = dif + math.abs(perfil.v[q] - real.v[q]) / 200 end
-assert(dif < .4, 'no aprende la frenada del rival: ' .. dif); n = n + 1
-
-for _, d in ipairs{ 4.5, 6, 9 } do
-  local parado = filtra({ lat = -.9, gas = .75, freno = .9, cautela = 1.5 }, { v = .1, lat = -3.6 }, { { d = d, lat = -3.6, v = .1 } })
-  assert(parado.libera and parado.lat == 0 and parado.gas == 1 and parado.freno == 1 and parado.cautela == 1 and parado.frena == 0, 'casi parado debe quedar en manos del juego')
-end; n = n + 1
-local grilla = filtra({ lat = .25 }, { v = 0, lat = 1, largada = true }, { { d = 8, lat = 1, v = 0 } })
-assert(grilla.lat == .25 and grilla.gas == 1 and not grilla.libera, 'en la largada debe conservar su carril'); n = n + 1
-assert(not filtra({}, { v = 8.5 }, {}).libera, 'el paso por C6 no puede soltar el auto'); n = n + 1
-
-local claves, libreS, conS = { 'golpes', 'golpesJugador', 'fuertesJugador', 'trompos', 'trabados', 'roces', 'pasan', 'media' }, {}, {}
-for _, k in ipairs(claves) do libreS[k], conS[k] = 0, 0 end
-for _, ritmoJugador in ipairs{ .97, 1.0 } do for semilla = 1, 4 do
-  local a, b = carrera(false, semilla, ritmoJugador, 600), carrera(true, semilla, ritmoJugador, 600)
-  for _, k in ipairs(claves) do libreS[k], conS[k] = libreS[k] + a[k], conS[k] + b[k] end
-end end
-local cambio = 100 * (conS.media / libreS.media - 1)
-tec = tec .. string.format('\nConvivencia en 8 carreras simuladas: golpes de %d a %d, con el jugador de %d a %d, fuertes al jugador de %d a %d; trompos de %d a %d; roces %d; pasan al jugador %d veces antes y %d ahora; ritmo promedio de las IA %+.2f %%',
-  libreS.golpes, conS.golpes, libreS.golpesJugador, conS.golpesJugador, libreS.fuertesJugador, conS.fuertesJugador, libreS.trompos, conS.trompos, conS.roces, libreS.pasan, conS.pasan, cambio)
-assert(conS.golpes < libreS.golpes * .3 and conS.golpesJugador <= libreS.golpesJugador * .5, 'siguen chocando: ' .. tec); n = n + 1
-assert(conS.trabados == 0, 'quedaron autos trabados'); n = n + 1
-assert(conS.pasan >= libreS.pasan * .75, 'quedaron tímidas: ' .. tec); n = n + 1
-assert(cambio > -.3, 'la convivencia frena a las IA: ' .. tec); n = n + 1
 
 local mp, tp = {}, 0
 for i = 1, 300 do

@@ -26,12 +26,11 @@ try:
     simulador = lua.eval("loadstring")((raiz / "_tools/sim_tecnica.lua").read_text(encoding="utf-8"))
     tecnica = cargar(app / "nucleo/tecnica.lua")
     sim = simulador(tecnica, pilotos)
-    respeto, perfiles, curvas = (cargar(app / p) for p in ("nucleo/respeto.lua", "datos/perfiles.lua", "datos/curvas.lua"))
+    curvas = cargar(app / "datos/curvas.lua")
     decision = cargar(app / "nucleo/decision.lua")
-    carrera = lua.eval("loadstring")((raiz / "_tools/sim_carrera.lua").read_text(encoding="utf-8"))(decision, curvas, pilotos, respeto, perfiles)
     txt = "pass\n\n" + f(decision, curvas, pilotos, sim,
                        cargar(app / "nucleo/ritmo.lua"), cargar(app / "nucleo/telemetria.lua"), tecnica,
-                       fabrica, respeto, perfiles, carrera)
+                       fabrica)
 except Exception as e:
     txt = f"fail: {e}"
 salida.write_text(txt + "\n", encoding="utf-8")

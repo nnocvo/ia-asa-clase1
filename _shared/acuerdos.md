@@ -17,7 +17,7 @@
 - La IA debe ser un reto desde la largada, pedido por el dueño: lo aprendido en las pruebas se incorpora de fábrica en cada versión. Pasos en `_shared/ritmo.md`.
 - La app viene activa por defecto y solo funciona en `asa26`.
 - Realismo primero, pedido por el dueño. La IA debe superar al jugador limpio, para que aprenda de ella: sin agarre ni potencia extra.
-- Mismas reglas para todos: dejarle más distancia al jugador es una ventaja injusta. Los roces de costado se aceptan. Reglas en `_shared/respeto.md`.
+- Mismas reglas para todos: dejarle más distancia al jugador es una ventaja injusta. Los roces de costado se aceptan. Estado y lecciones en `_shared/respeto.md`.
 - Ninguna mejora puede empeorar lo logrado, pedido por el dueño. Control en `_shared/ritmo.md`.
 
 ## Abierto

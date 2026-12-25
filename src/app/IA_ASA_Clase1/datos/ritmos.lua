@@ -1,5 +1,5 @@
 return {
-  version = 'f4',
+  version = 'f6',
   chevrolet_corsa = {
     { agarre = 1.30, freno = 1.10 },
     { agarre = 1.34, freno = 1.05 },

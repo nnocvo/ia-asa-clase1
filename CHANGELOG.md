@@ -2,6 +2,35 @@
 
 Cada versión lleva un resumen corto y la lista completa. Cómo se escribe: [04_release](stages/04_release/CONTEXT.md).
 
+## 0.6.0 - 2026-12-24
+
+### Resumen
+
+- Vuelve a la conducción de la v0.4.0, la que mejor funcionó: en las 0.5 casi todos los autos quedaban detenidos
+- Trazada nueva de C5 a la recta principal: abre antes al salir de C6 y toma C8 más redonda
+- El informe anota por qué se detiene cada auto
+- Versión de prueba: falta confirmar en el juego que es más rápida
+
+### Completo
+
+#### Nuevo
+- Línea de carrera entre C5 y la recta principal según la vuelta óptima calculada; el resto de la pista no cambia
+- Registro de cada toque y de los trompos que provoca
+- Cuando un auto se detiene, el informe anota gas, freno, marcha, motor y ruedas fuera
+
+#### Cambiado
+- Las posiciones de las curvas se ajustaron al largo de la línea nueva
+- Lo aprendido con la línea anterior se borra y cada curva parte del ritmo de fábrica
+
+#### Quitado
+- La predicción de choques y el freno de emergencia de las versiones 0.5: volverán por partes, cuando se sepa por qué los autos no arrancan
+
+#### Problemas conocidos
+- Los choques de la v0.4.0 siguen: la IA espera que el jugador frene donde frena ella
+- Un auto que se detiene normalmente no vuelve a arrancar
+- La ganancia de la trazada, unos 0,4 s por vuelta, es calculada
+- Pie izquierdo, ensayos, trail braking y contravolante son experimentales y vienen apagados
+
 ## 0.5.1 - 2026-12-24
 
 ### Resumen

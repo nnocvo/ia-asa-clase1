@@ -3,7 +3,7 @@ local M = {}
 M.cfg = {
   gapAtaque = 0.9, gapSeguir = 1.6, gapDefensa = 0.7, gapParalelo = 0.22,
   tPeligro = 0.35, largoAuto = 4.3,
-  zonaMin = 0.42,
+  zonaMin = 0.35,
   maniobraMax = 7,
   minEstado = 0.6,
   tLargada = 9,
@@ -111,8 +111,8 @@ function M.decidir(s, p, m, c, iCurva, dt)
     o.lat = libre(s, l) and lim(s.lat + 0.5 * l, -0.85, 0.85) or s.lat
     o.freno, o.gas, o.cautela = 0.90, 0.75, 1.5
   elseif e == 'PARALELO' then
-    o.lat = s.lat
-    o.freno, o.cautela = 0.97, 1
+    o.lat = s.ocupadoIzq and s.ocupadoDer and s.lat or s.ocupadoIzq and 0.6 or -0.6
+    o.freno, o.cautela = 0.95, 0.6
   elseif e == 'LARGADA' then
     o.lat, o.freno, o.cautela = s.carrilLargada, 0.95, 1
   elseif e == 'CEDER' then
@@ -120,12 +120,11 @@ function M.decidir(s, p, m, c, iCurva, dt)
     if not libre(s, -interior(c)) then o.lat = s.lat end
   elseif e == 'ATACAR' then
     o.lat = 0.75 * m.lado
-    o.freno = 1.02 + 0.05 * p.agresividad
-    o.cautela = 0.4
+    o.freno, o.cautela = 1.02 + 0.05 * p.agresividad, 0.25
   elseif e == 'CRUCE' then
     o.lat, o.freno, o.cautela = -0.35 * interior(c), 0.93, 0.8
   elseif e == 'REBUFO' then
-    o.lat, o.cautela = lim(s.latDel, -0.8, 0.8), 0.5
+    o.lat, o.cautela = lim(s.latDel, -0.8, 0.8), 0.35
   elseif e == 'PREPARAR' then
     o.freno, o.cautela = 0.95, 0.8
   elseif e == 'SEGUIR' then

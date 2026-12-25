@@ -12,7 +12,6 @@ Ningún archivo propio lleva comentarios ni docstrings. Se acumulan, envejecen y
 
 ## Datos
 - `curvas.lua`: `zona` es la calidad para adelantar, `salida` la importancia de salir bien, `exterior` si se puede pasar por fuera, `enlaza` si comparte ritmo con la siguiente.
-- `perfiles.lua`: velocidad en km/h en 200 puntos iguales de la vuelta.
 - `pilotos.lua`: valores de 0 a 1; se asignan por orden de auto.
 
 ## Capas

@@ -5,6 +5,7 @@
 | Vuelta | Fecha | Qué hay guardado |
 |---|---|---|
 | **57,043, récord** | 24-12-2026, prueba de la v0.3.0, vuelta 16 | tiempo y tramos por curva; sin trazada, porque se graba desde la v0.4.0 |
+| 57,567 | 24-12-2026, prueba de la v0.5.1, vuelta 7 | vuelta completa en [jugador-57567.csv](jugador-57567.csv), la mejor con trazada |
 | 58,008 | 24-12-2026, prueba de la v0.5.0, vuelta 6 | vuelta completa en [jugador-58008.csv](jugador-58008.csv): 400 puntos con posición, velocidad, gas, freno y volante |
 
 ## Tramos del récord

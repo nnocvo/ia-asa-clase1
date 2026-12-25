@@ -2,11 +2,9 @@ local cerebro = require('nucleo/decision')
 local tecnica = require('nucleo/tecnica')
 local ritmo = require('nucleo/ritmo')
 local telemetria = require('nucleo/telemetria')
-local respeto = require('nucleo/respeto')
 local curvas = require('datos/curvas')
 local fabrica = require('datos/ritmos')
 local pilotos = require('datos/pilotos')
-local perfiles = require('datos/perfiles')
 
 local LARGO = curvas.largo
 local activo, avisos, autos, reloj = true, {}, {}, 0
@@ -18,8 +16,6 @@ local prueba = { auto = 1, lat = 0, encendida = false, guion = nil, resultado = 
 local vueltas = {}
 local escuelas, relojGuardar = {}, 0
 local medidores = {}
-local rastros = {}
-local puedeFrenar = true
 
 local function avisar(clave, txt) if not avisos[clave] then avisos[clave] = txt; ac.log('[IA ASA] ' .. txt) end end
 
@@ -51,14 +47,9 @@ local function lateral(car)
   local ok, v = pcall(function() return ac.worldCoordinateToTrack(car.position).x end)
   return ok and v or 0
 end
-local function ladosPista(pos)
-  local ok, v = pcall(function() return ac.getTrackAISplineSides(pos) end)
-  if not ok or not v then avisar('lados', 'No se pudo leer el ancho de la pista'); return { izq = 3.5, der = 3.5 } end
-  return { izq = math.max(v.x, 0.3), der = math.max(v.y, 0.3) }
-end
 local function distancia(de, a) return ((a - de + 0.5) % 1 - 0.5) * LARGO end
 
-pcall(function() ac.log('[IA ASA] app cargada, CSP ' .. tostring(ac.getPatchVersion())) end)
+pcall(function() ac.log('[IA ASA] app cargada, registra toques, CSP ' .. tostring(ac.getPatchVersion())) end)
 
 local function restaurar()
   for i in pairs(autos) do
@@ -118,8 +109,8 @@ local function medir(sim, dt)
         m.minimos = {}
         for n, d in ipairs(lista) do m.minimos[n] = d.min / 3.6 end
         if autos[i] then
-          ac.log(string.format('[IA ASA] conducta auto=%d %s | %s', i, repartir(autos[i].estados), repartir(autos[i].notas) .. (autos[i].pies and string.format(' pie=%.1fs', autos[i].pies) or '') .. string.format(' respeto=%.1fs freno=%.1fs', autos[i].respetos or 0, autos[i].frenadas or 0)))
-          autos[i].pies, autos[i].respetos, autos[i].frenadas = nil, nil, nil
+          ac.log(string.format('[IA ASA] conducta auto=%d %s | %s', i, repartir(autos[i].estados), repartir(autos[i].notas) .. (autos[i].pies and string.format(' pie=%.1fs', autos[i].pies) or '')))
+          autos[i].pies = nil
           autos[i].estados, autos[i].notas = {}, {}
         end
         ac.log(string.format('[IA ASA] tramos auto=%d quien=%s n=%d %s', i, autos[i] and autos[i].p.nombre or (leer(c, 'isAIControlled', i > 0) and 'IA' or 'jugador'),
@@ -134,8 +125,9 @@ local function medir(sim, dt)
       m.quieto = kmh < 8 and m.corrio and (vueltas[i] or 0) < vueltasTotales and m.quieto + dt or 0
       if m.quieto > 6 and not m.avisado and autos[i] and vueltas[i] then
         m.avisado = true
-        ac.log(string.format('[IA ASA] detenido auto=%d curva=%s pos=%.3f estado=%s modo=%s', i, curvas[telemetria.zona(curvas, pos)].nombre, pos,
-          autos[i].o and autos[i].o.estado or '-', autos[i].modo or '-'))
+        ac.log(string.format('[IA ASA] detenido auto=%d curva=%s pos=%.3f estado=%s modo=%s gas=%.2f freno=%.2f marcha=%d rpm=%.0f fuera=%d', i, curvas[telemetria.zona(curvas, pos)].nombre, pos,
+          autos[i].o and autos[i].o.estado or '-', autos[i].modo or '-',
+          leer(c, 'gas', 0), leer(c, 'brake', 0), leer(c, 'gear', 0), leer(c, 'rpm', 0), leer(c, 'wheelsOutside', 0)))
       elseif kmh > 40 then m.avisado = false end
     end
   end
@@ -147,39 +139,20 @@ local function leerTodos(sim)
     local c = ac.getCar(i)
     if c and leer(c, 'isConnected', true) and not leer(c, 'isInPitlane', false) and not leer(c, 'isInPit', false) then
       l[#l + 1] = { i = i, pos = leer(c, 'splinePosition', 0), v = math.max(leer(c, 'speedKmh', 0) / 3.6, 0.1),
-        lat = lateral(c), lados = ladosPista(leer(c, 'splinePosition', 0)), vuelta = leer(c, 'lapCount', 0), ia = leer(c, 'isAIControlled', i > 0) }
+        lat = lateral(c), vuelta = leer(c, 'lapCount', 0), ia = leer(c, 'isAIControlled', i > 0) }
     end
   end
-  for _, c in ipairs(l) do c.latM = respeto.metros(c.lat, c.lados) end
   return l
-end
-
-local function seguirRastros(todos, dt)
-  for _, c in ipairs(todos) do
-    local r = rastros[c.i]
-    if not r then
-      r = { perfil = respeto.nuevoPerfil(c.ia and perfiles.ia or perfiles.jugador), v = c.v, lat = c.latM, a = 0, vLat = 0 }
-      rastros[c.i] = r
-    end
-    local a, vLat = (c.v - r.v) / dt, (c.latM - r.lat) / dt
-    if math.abs(a) > 25 or math.abs(vLat) > 12 then a, vLat = 0, 0 end
-    r.a, r.vLat = 0.5 * r.a + 0.5 * a, 0.5 * r.vLat + 0.5 * vLat
-    r.v, r.lat = c.v, c.latM
-    respeto.observar(r.perfil, curvas, c.pos, c.v, c.latM)
-    c.a, c.vLat, c.perfil = r.a, r.vLat, r.perfil
-  end
 end
 
 local function situacion(yo, todos, c, sim, t)
   local s = { gapDel = 99, gapTras = 99, cierreDel = 0, cierreTras = 0, latDel = 0, latTras = 0, distDel = 999,
-    idDel = -1, lat = yo.lat, ocupadoIzq = false, ocupadoDer = false, banderaAzul = false, tCarrera = t, vecinos = {} }
+    idDel = -1, lat = yo.lat, ocupadoIzq = false, ocupadoDer = false, banderaAzul = false, tCarrera = t }
   for _, r in ipairs(todos) do
     if r.i ~= yo.i and not (r.v < 5 and math.abs(r.lat) > 1) then
       local d = distancia(yo.pos, r.pos)
-      local dy = r.latM - yo.latM
-      if d > -30 and d < 60 then s.vecinos[#s.vecinos + 1] = { d = d, lat = r.latM, v = r.v, a = r.a, vLat = r.vLat, pos = r.pos, perfil = r.perfil } end
-      if math.abs(d) < 5.0 and math.abs(dy) > 1.1 then
-        if dy < 0 then s.ocupadoIzq = true else s.ocupadoDer = true end
+      if math.abs(d) < 5.0 and math.abs(r.lat - yo.lat) > 0.3 then
+        if r.lat < yo.lat then s.ocupadoIzq = true else s.ocupadoDer = true end
       end
       if d > 0 and d < s.distDel then
         s.distDel, s.gapDel, s.idDel = d, math.max(d - 4, 0) / yo.v, r.i
@@ -239,18 +212,16 @@ local function vigilarToques(sim, dt)
     if r then
       local clave = math.min(i, j) * 100 + math.max(i, j)
       if tiempoToques - (toques[clave] or -9) > 2 then
-        local d = distancia(c.splinePosition, r.splinePosition)
+        local d = ((r.splinePosition - c.splinePosition + 0.5) % 1 - 0.5) * LARGO
         local tras, del = i, j
         if d < 0 then tras, del = j, i end
         local ct, cd = ac.getCar(tras), ac.getCar(del)
-        local lt, ld = lateral(ct), lateral(cd)
         local jugador = not leer(ct, 'isAIControlled', tras > 0) or not leer(cd, 'isAIControlled', del > 0)
-        ac.log(string.format('[IA ASA] toque atras=%d adelante=%d jugador=%s curva=%s pos=%.3f d=%.1f lat=%.1f/%.1f v=%.0f/%.0f estado=%s/%s tipo=%s', tras, del,
+        ac.log(string.format('[IA ASA] toque atras=%d adelante=%d jugador=%s curva=%s pos=%.3f d=%.1f lat=%.2f/%.2f v=%.0f/%.0f estado=%s/%s tipo=%s', tras, del,
           jugador and 'si' or 'no', curvas[telemetria.zona(curvas, ct.splinePosition)].nombre, ct.splinePosition, math.abs(d),
-          respeto.metros(lt, ladosPista(ct.splinePosition)), respeto.metros(ld, ladosPista(cd.splinePosition)), ct.speedKmh, cd.speedKmh,
-          autos[tras] and autos[tras].o and autos[tras].o.estado or '-', autos[del] and autos[del].o and autos[del].o.estado or '-', math.abs(d) < respeto.cfg.puerta and 'roce' or 'golpe'))
+          lateral(ct), lateral(cd), ct.speedKmh, cd.speedKmh,
+          autos[tras] and autos[tras].o and autos[tras].o.estado or '-', autos[del] and autos[del].o and autos[del].o.estado or '-', math.abs(d) < 2.2 and 'roce' or 'golpe'))
         ultimoToque[i], ultimoToque[j] = { t = tiempoToques, con = j }, { t = tiempoToques, con = i }
-        if autos[tras] and math.abs(d) >= respeto.cfg.puerta then autos[tras].cuidado = math.max(autos[tras].cuidado or 0, 20) end
       end
       toques[clave] = tiempoToques
     end
@@ -269,15 +240,6 @@ local function anotarVueltas(todos)
       local a = autos[c.i]
       ac.log(string.format('[IA ASA] vuelta auto=%d piloto=%s n=%d tiempo=%.3f activa=%s tecnica=%s', c.i,
         a and a.p.nombre or (c.ia and 'IA' or 'jugador'), c.vuelta, ms / 1000, tostring(activo), tostring(avanzada)))
-      local r = rastros[c.i]
-      if r and not c.ia then
-        local t = {}
-        for i, z in ipairs(curvas) do
-          local f = r.perfil.curvas[i]
-          if f then t[#t + 1] = string.format('%s=%.0f/%.0f', z.nombre, f.media, f.varia) end
-        end
-        ac.log(string.format('[IA ASA] frenada auto=%d %s', c.i, table.concat(t, ' ')))
-      end
     end
     vueltas[c.i] = c.vuelta
     local m = medidores[c.i]
@@ -345,18 +307,6 @@ local function aplicarPie(i, a, dt)
   if not ok then pie = false; avisar('pie', 'Pie izquierdo apagado: ' .. tostring(err)) end
 end
 
-local function frenarPorChoque(i, a, dt)
-  if not a.o or a.o.frena ~= 1 then return end
-  local ok, err = pcall(function()
-    local car = ac.getCar(i)
-    if car.speedKmh < 25 then return end
-    local mando = ac.overrideCarControls(i)
-    mando.gas, mando.brake = 0, math.max(car.brake, a.enCurva and 0.25 or 0.5)
-    a.frenadas = (a.frenadas or 0) + dt
-  end)
-  if not ok then puedeFrenar = false; avisar('frenar', 'La IA no puede frenar por su cuenta: ' .. tostring(err)) end
-end
-
 local function aprender(a, yo, s, ic, dt)
   local g = ritmo.grupo(curvas, ic)
   if a.zona ~= g then a.zona, a.agarre = g, a.escuela[g].agarre end
@@ -371,7 +321,7 @@ local function aprender(a, yo, s, ic, dt)
     a.completa = a.nota ~= nil
     a.nota, a.pasada = z, ritmo.nuevaPasada(a.agarre)
   end
-  local libre = a.mem.estado == 'RITMO' and s.gapDel > 0.8 and not a.o.respeta and a.cuidado == 0 and not a.modoPropio and not a.ensayo and not pie
+  local libre = a.mem.estado == 'RITMO' and s.gapDel > 0.8 and a.cuidado == 0 and not a.modoPropio and not a.ensayo and not pie
   ritmo.muestra(a.pasada, dt, libre, leer(ac.getCar(yo.i), 'wheelsOutside', 0) >= 3)
 end
 
@@ -393,9 +343,6 @@ function script.update(dt)
   if activo and avanzada and permitido() then
     for i, a in pairs(autos) do aplicarTecnica(i, a, dt) end
   end
-  if activo and puedeFrenar and not prueba.encendida and not prueba.guion and permitido() then
-    for i, a in pairs(autos) do frenarPorChoque(i, a, dt) end
-  end
   reloj = reloj + dt
   if reloj < 0.1 then return end
   local paso = reloj; reloj = 0
@@ -415,14 +362,11 @@ function script.update(dt)
   relojGuardar = relojGuardar + paso
   if relojGuardar > 30 then relojGuardar = 0; guardarRitmo() end
   local todos = leerTodos(sim)
-  seguirRastros(todos, paso)
-  local presentes = {}
   for _, yo in ipairs(todos) do
-    presentes[yo.i] = true
     if yo.ia then
       local a = autos[yo.i]
       if not a then
-        a = { mem = cerebro.nuevaMemoria(yo.i + 1), p = pilotos[yo.i % #pilotos + 1], lat = yo.lat, carril = yo.lat, plan = {}, estados = {}, notas = {} }
+        a = { mem = cerebro.nuevaMemoria(yo.i + 1), p = pilotos[yo.i % #pilotos + 1], lat = yo.lat, carril = yo.lat, estados = {}, notas = {} }
         autos[yo.i] = a
         local modelo
         a.escuela, modelo = escuelaDe(yo.i)
@@ -434,18 +378,12 @@ function script.update(dt)
       local s = situacion(yo, todos, c, sim, t)
       s.carrilLargada = math.max(-0.7, math.min(0.7, a.carril))
       local o = cerebro.decidir(s, a.p, a.mem, c, ic, paso)
-      respeto.aplicar(o, { lat = yo.latM, v = yo.v, pos = yo.pos, perfil = yo.perfil, largada = t < cerebro.cfg.tLargada }, s.vecinos, yo.lados, curvas, a.plan)
-      a.enCurva = s.enCurva
-      if o.libera and not a.trabado then ac.log(string.format('[IA ASA] suelta auto=%d pos=%.3f', yo.i, yo.pos)) end
-      a.trabado = o.libera
-      if o.libera then a.lat = yo.lat end
-      if o.respeta then a.respetos = (a.respetos or 0) + paso end
       local maxPaso = 0.9 * paso
       a.lat = a.lat + math.max(-maxPaso, math.min(maxPaso, o.lat - a.lat))
       a.o, a.gap = o, s.gapDel
       a.modoPropio = avanzada and a.modo and a.modo ~= 'BASE'
       aprender(a, yo, s, ic, paso)
-      fis('setAISplineOffset', yo.i, o.libera and 0 or a.lat, not o.libera)
+      fis('setAISplineOffset', yo.i, a.lat, true)
       fis('setAICaution', yo.i, o.cautela)
       ensayar(yo.i, a)
       local cuida = a.cuidado > 0 and 0.94 or 1
@@ -454,7 +392,6 @@ function script.update(dt)
       fis('setAIThrottleLimit', yo.i, o.gas)
     end
   end
-  for i, a in pairs(autos) do if not presentes[i] and a.o then a.o.frena = 0 end end
 end
 
 function script.windowMain()

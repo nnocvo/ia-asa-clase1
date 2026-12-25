@@ -2,9 +2,11 @@
 
 Medido desde los archivos de la pista el 24-12-2026. Mapa: [mapa.png](mapa.png)
 
-- Largo: 1.598 m por el centro, 1575 m por la línea candidata. Gira en sentido antihorario. Parrilla de 32.
+- Largo: 1.598 m por el centro, 1578 m por la línea de la IA. Gira en sentido antihorario. Parrilla de 32.
 - Calzada real: unos 8 m (mediana 7,75 m, malla física). El `fast_lane.ai` original declaraba hasta 8 m **por lado**, o sea pasto como pista.
 - El `fast_lane.ai` original es el centro de la calzada, no una línea de carrera; su propio informe lo declara experimental.
+- Línea de la IA desde la v0.6.0: de C5 a la recta principal sigue la [vuelta óptima](vuelta-optima.md); el resto es la candidata original. Comparación: [linea-c6-c8.png](linea-c6-c8.png). El radio mínimo de C6 sube de 12,8 a 17,7 m y el de C8 de 20 a 25 m; el cálculo da 0,40 s menos por vuelta.
+- A la salida de C8 el jugador pasa hasta 3 m por fuera del ancho medido en sus mejores vueltas: ahí la calzada útil parece más ancha. La línea todavía no usa ese espacio.
 - `surfaces.ini` original no autoriza física por scripts. Lo agrega el instalador.
 
 | Curva | Lado | Frena (m) | Vértice (m) | Entrada → vértice (km/h) | Ancho mín. (m) | Adelantar | Nota |

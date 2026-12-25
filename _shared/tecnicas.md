@@ -11,7 +11,7 @@ El juego conduce. Para la táctica, la app mueve estos controles: posición late
 | Sacrificar la entrada | `PREPARAR` | frena antes si la salida da a una recta |
 | Presión en los espejos | `SEGUIR` | se asoma al interior sin tirarse |
 | Defensa de un movimiento | `DEFENDER` | cubre el interior una sola vez por recta |
-| Dejar un auto de espacio | `PARALELO` | mantiene su carril hasta separarse; el espacio lo cuida [respeto](respeto.md) |
+| Dejar un auto de espacio | `PARALELO` | mantiene su carril hasta separarse |
 | Largada ordenada | `LARGADA` | conserva carril los primeros 9 s |
 | Error bajo presión | todos | un punto de frenada largo, según consistencia |
 
@@ -24,4 +24,4 @@ Viven en `nucleo/tecnica.lua` y escriben sobre volante, freno y gas solo mientra
 - **Personalidad:** `consistencia` define cuánto tarda en reaccionar (0,05 a 0,20 s) y con qué precisión.
 
 ## Cuándo se ataca
-`utilidad = prob - (1 - prob) x costo - espera`. Se ataca si es mayor que 0 y la zona vale al menos 0,42, igual contra el jugador que contra otra IA. La agresividad y las últimas vueltas bajan el costo; la paciencia sube la espera en zonas malas.
+`utilidad = prob - (1 - prob) x costo - espera`. Se ataca si es mayor que 0 y la zona vale lo mínimo de `zonaMin`, igual contra el jugador que contra otra IA. La agresividad y las últimas vueltas bajan el costo; la paciencia sube la espera en zonas malas.
